@@ -1,0 +1,28 @@
+# Models and builds (never in git)
+models/
+third_party/*/build/
+third_party/llama.cpp/build*.log
+third_party/llama.cpp/build_cfg.log
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Runs: raw logs are archived (gzip + release asset); small manifests/summaries are tracked
+runs/**/*.jsonl
+runs/**/*.log
+runs/**/HEARTBEAT
+!runs/MANIFEST.json
+
+# Paper build
+paper/build/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+runs/**/*.pid

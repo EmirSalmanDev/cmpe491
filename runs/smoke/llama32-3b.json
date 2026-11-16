@@ -1,0 +1,76 @@
+{
+  "all_pass": true,
+  "build_info": "b12413-dd099a6bf",
+  "checks": {
+    "apply_template_deterministic": {
+      "n_chars": 306,
+      "ok": true,
+      "prompt_sha256": "1b00ee20eb26b6e3afe15012fe228af349095476cdc3e6674614f7b0ab0b9cf3"
+    },
+    "cache_prompt_false_no_reuse": {
+      "cache_n": 0,
+      "echoed_cache_prompt": null,
+      "ok": true,
+      "prompt_n": 51
+    },
+    "d1_different_seed_differs": {
+      "n_distinct": 4,
+      "ok": true
+    },
+    "d1_same_seed_same_text": {
+      "ok": true
+    },
+    "greedy_seed_independent": {
+      "ok": true
+    },
+    "greedy_x3_identical": {
+      "ok": true,
+      "text_sha": "cbfe7dfbe29b9d54d06813d7cbfd0f9d687829a1c454cf05a0aa0bd4b02c082b"
+    },
+    "health": {
+      "ok": true,
+      "status": 200
+    },
+    "json_schema_constraint": {
+      "content": "{\"tool\": \"list_dir\", \"args\": {\"path\": \"/reports\"}}",
+      "ok": true
+    },
+    "json_schema_constraint_d1": {
+      "n_ok": 5,
+      "ok": true
+    },
+    "metrics_endpoint": {
+      "ok": true,
+      "status": 200
+    },
+    "n_probs_top_logprobs": {
+      "first_keys": [
+        "bytes",
+        "id",
+        "logprob",
+        "token",
+        "top_logprobs"
+      ],
+      "n_tokens": 60,
+      "ok": true,
+      "top_len": 5
+    },
+    "slot_erase_info": {
+      "body": "{\"error\":{\"code\":501,\"message\":\"This server does not support slots action. Start it with `--slot-save-path`\",\"type\":\"not_supported_error\"}}",
+      "status": 501
+    },
+    "slots_endpoint": {
+      "keys": [
+        "id",
+        "is_processing",
+        "n_ctx",
+        "speculative"
+      ],
+      "n_slots": 4,
+      "ok": true
+    }
+  },
+  "model_path": "models/Llama-3.2-3B-Instruct-Q8_0.gguf",
+  "time_utc": "2026-11-16T19:02:33Z",
+  "total_slots": 4
+}

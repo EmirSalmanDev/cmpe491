@@ -1,0 +1,194 @@
+{
+  "model": "qwen3-4b",
+  "summary": {
+    "free_parse_ok": 9,
+    "free_tool_ok": 9,
+    "free_args_ok": 9,
+    "constrained_parse_ok": 10,
+    "constrained_tool_ok": 10,
+    "constrained_args_ok": 10,
+    "mean_tok_s": 28.085406318798185
+  },
+  "rows": [
+    {
+      "case": 0,
+      "prompt_sha256": "030bade49c6bd9d59a72611583bcfca618341d94226a6945afccd25e266bd514",
+      "free_text": "{\"tool\": \"list_dir\", \"args\": {\"path\": \"/inbox\"}}",
+      "constrained_text": "{\"tool\": \"list_dir\", \"args\": {\"path\": \"/inbox\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 566.333,
+      "free_tok_s": 28.251929518498834
+    },
+    {
+      "case": 1,
+      "prompt_sha256": "e8675134abf5e2201195fad3dbe83a406eaf23cd166eda413d3abbe5e15ddf95",
+      "free_text": "{\"tool\": \"read_file\", \"args\": {\"path\": \"/notes/todo.txt\"}}",
+      "constrained_text": "{\"tool\": \"read_file\", \"args\": {\"path\": \"/notes/todo.txt\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 637.541,
+      "free_tok_s": 28.233478317472915
+    },
+    {
+      "case": 2,
+      "prompt_sha256": "180a871c5b3050f67d00832ba0601fadc9007fe2b70fbd8bae595cbbf039ac18",
+      "free_text": "{\"tool\": \"get_stock\", \"args\": {\"sku\": \"A-17\"}}",
+      "constrained_text": "{\"tool\": \"get_stock\", \"args\": {\"sku\": \"A-17\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 674.936,
+      "free_tok_s": 28.15081726267379
+    },
+    {
+      "case": 3,
+      "prompt_sha256": "9e8c4d20a32a6d0f2c532f98df008902c65c14a110c052e0603a6c1872188289",
+      "free_text": "{\"tool\": \"get_order\", \"args\": {\"order_id\": \"1042\"}}",
+      "constrained_text": "{\"tool\": \"get_order\", \"args\": {\"order_id\": \"1042\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 710.022,
+      "free_tok_s": 28.16814126886209
+    },
+    {
+      "case": 4,
+      "prompt_sha256": "2fde5fc8b06c6b9af4e4fb59bf286d9032bcefcb56de7ff1498b5ee77e5e6557",
+      "free_text": "{\"tool\": \"move_file\", \"args\": {\"src\": \"/drafts/report.txt\", \"dst\": \"/final/report.txt\"}}",
+      "constrained_text": "{\"tool\": \"move_file\", \"args\": {\"src\": \"/drafts/report.txt\", \"dst\": \"/final/report.txt\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 961.967,
+      "free_tok_s": 28.06749088066431
+    },
+    {
+      "case": 5,
+      "prompt_sha256": "131628a42496f1bbe4bfbb0a05f126747537c111c706eccc78bd8523c2bbd7fd",
+      "free_text": "{\"tool\":\"refund\",\"args\":{\"order_id\":\"2001\",\"amount\":35.5}}",
+      "constrained_text": "{\"tool\":\"refund\",\"args\":{\"order_id\":\"2001\",\"amount\":35.5}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 784.215,
+      "free_tok_s": 28.05353123824461
+    },
+    {
+      "case": 6,
+      "prompt_sha256": "29506d6655b1519241722d9254d76f0042aa51ffa792e67b9f826ebe781a2fa3",
+      "free_text": "{\"tool\":\"delete_file\",\"args\":{\"path\":\"/scratch/a.tmp\"}}",
+      "constrained_text": "{\"tool\":\"delete_file\",\"args\":{\"path\":\"/scratch/a.tmp\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 498.904,
+      "free_tok_s": 28.061510831743185
+    },
+    {
+      "case": 7,
+      "prompt_sha256": "4363db0390ade60df4b20426ed986a643473478336def9b997dfe672a1d7d816",
+      "free_text": "{\"tool\": \"find_free_slot\", \"args\": {\"day\": \"2026-03-02\", \"minutes\": 30}}",
+      "constrained_text": "{\"tool\": \"find_free_slot\", \"args\": {\"day\": \"2026-03-02\", \"minutes\": 30}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 1183.48,
+      "free_tok_s": 27.883867914962654
+    },
+    {
+      "case": 8,
+      "prompt_sha256": "378ffe9ecc0982b6a20d98d01f80bed04b04bc8494a5e151de5f1b8257d9a6e8",
+      "free_text": "{\"tool\":\"finish\",\"args:{}}",
+      "constrained_text": "{\"tool\":\"finish\",\"args\":{}}",
+      "free": {
+        "parse_ok": false,
+        "tool_ok": false,
+        "args_ok": false
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 286.473,
+      "free_tok_s": 27.92584292411501
+    },
+    {
+      "case": 9,
+      "prompt_sha256": "0f738a2efecfd7791de0b519400830ba570e82ec8f3c0f446010a922b5dc901d",
+      "free_text": "{\"tool\":\"read_file\",\"args\":{\"path\":\"/config.ini\"}}",
+      "constrained_text": "{\"tool\":\"read_file\",\"args\":{\"path\":\"/config.ini\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 463.335,
+      "free_tok_s": 28.057453030744494
+    }
+  ]
+}

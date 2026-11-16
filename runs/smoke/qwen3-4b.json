@@ -1,0 +1,76 @@
+{
+  "all_pass": true,
+  "build_info": "b12413-dd099a6bf",
+  "checks": {
+    "apply_template_deterministic": {
+      "n_chars": 170,
+      "ok": true,
+      "prompt_sha256": "ec94db2e10eefe1fdf4efaf0d9745341f7f8182008a4d16628be27dcd9e67fa1"
+    },
+    "cache_prompt_false_no_reuse": {
+      "cache_n": 0,
+      "echoed_cache_prompt": null,
+      "ok": true,
+      "prompt_n": 29
+    },
+    "d1_different_seed_differs": {
+      "n_distinct": 4,
+      "ok": true
+    },
+    "d1_same_seed_same_text": {
+      "ok": true
+    },
+    "greedy_seed_independent": {
+      "ok": true
+    },
+    "greedy_x3_identical": {
+      "ok": true,
+      "text_sha": "6ee0ae3b1e95becdda7c5bdd5e6d3f51c67d5dde34f6cb2df2a6a0df1c5ed37c"
+    },
+    "health": {
+      "ok": true,
+      "status": 200
+    },
+    "json_schema_constraint": {
+      "content": "{\"tool\": \"list_dir\", \"args\": {\"path\": \"/reports\"}}",
+      "ok": true
+    },
+    "json_schema_constraint_d1": {
+      "n_ok": 5,
+      "ok": true
+    },
+    "metrics_endpoint": {
+      "ok": true,
+      "status": 200
+    },
+    "n_probs_top_logprobs": {
+      "first_keys": [
+        "bytes",
+        "id",
+        "logprob",
+        "token",
+        "top_logprobs"
+      ],
+      "n_tokens": 47,
+      "ok": true,
+      "top_len": 5
+    },
+    "slot_erase_info": {
+      "body": "{\"error\":{\"code\":501,\"message\":\"This server does not support slots action. Start it with `--slot-save-path`\",\"type\":\"not_supported_error\"}}",
+      "status": 501
+    },
+    "slots_endpoint": {
+      "keys": [
+        "id",
+        "is_processing",
+        "n_ctx",
+        "speculative"
+      ],
+      "n_slots": 4,
+      "ok": true
+    }
+  },
+  "model_path": "models/Qwen_Qwen3-4B-Instruct-2507-Q8_0.gguf",
+  "time_utc": "2026-11-16T19:27:26Z",
+  "total_slots": 4
+}

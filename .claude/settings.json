@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(uv:*)", "Bash(python:*)", "Bash(python3:*)", "Bash(pytest:*)", "Bash(ruff:*)", "Bash(pre-commit:*)",
+      "Bash(make:*)", "Bash(cmake:*)", "Bash(git:*)", "Bash(gh:*)", "Bash(brew install:*)", "Bash(brew list:*)",
+      "Bash(curl:*)", "Bash(hf:*)", "Bash(huggingface-cli:*)", "Bash(shasum:*)", "Bash(gzip:*)", "Bash(tar:*)",
+      "Bash(caffeinate:*)", "Bash(nohup:*)", "Bash(kill:*)", "Bash(pkill -f llama-server:*)", "Bash(ps:*)", "Bash(lsof:*)", "Bash(top -l:*)",
+      "Bash(sysctl:*)", "Bash(system_profiler:*)", "Bash(sw_vers:*)", "Bash(df:*)", "Bash(du:*)",
+      "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(wc:*)", "Bash(grep:*)", "Bash(find:*)", "Bash(mkdir:*)",
+      "Bash(cp:*)", "Bash(mv:*)", "Bash(echo:*)", "Bash(jq:*)", "Bash(diff:*)", "Bash(sleep:*)", "Bash(date:*)",
+      "Bash(./third_party/llama.cpp/build/bin/*)", "Bash(scripts/*)", "Bash(latexmk:*)", "Bash(pdflatex:*)", "Bash(bibtex:*)",
+      "WebSearch", "WebFetch"
+    ],
+    "deny": [
+      "Bash(sudo:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force origin main:*)",
+      "Bash(git push origin --force main:*)",
+      "Bash(git reset --hard origin:*)",
+      "Bash(rm -rf ~:*)",
+      "Bash(rm -rf /:*)",
+      "Bash(rm -rf runs:*)",
+      "Read(./.env)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && echo '=== docs/PROGRESS.md (head) ===' && head -60 docs/PROGRESS.md 2>/dev/null; [ -f FROZEN ] && echo '!!! FROZEN marker present: protocol/confirmatory analysis are read-only'; git -C \"$CLAUDE_PROJECT_DIR\" status -sb 2>/dev/null | head -5; true" }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_frozen.py\"" }
+        ]
+      }
+    ]
+  }
+}
