@@ -1,6 +1,6 @@
 # PROGRESS.md — Canlı durum (Claude günceller; yeni oturum buradan devam eder)
 
-**Şu anki faz:** Faz 0 DONE → sıradaki Faz 1
+**Şu anki faz:** Faz 1 — DEVAM EDİYOR (branch `phase/1-core`)
 **Sıradaki prompt:** `PLAN.md Faz 1'i yürüt.`
 **Açık engeller:** yok
 **Kullanıcıdan beklenen:** (isteğe bağlı) Durai vd. 2026 PDF'ini tarayıcıdan indirip `docs/source/`'a koymak (otomatik erişim 403).
@@ -9,7 +9,7 @@
 | Faz | Durum | Etiket | Not |
 |---|---|---|---|
 | 0 Bootstrap | DONE | env-v1 | Qwen3-4B Q8_0, llama.cpp b12413 |
-| 1 Çekirdek | TODO | core-v1 | |
+| 1 Çekirdek | IN PROGRESS | core-v1 | |
 | 2 Serving + kalibrasyon | TODO | serving-v1 | |
 | 3 Görevler | TODO | tasks-v1 | |
 | 4 Pilot | TODO | tasks-v2? | |
@@ -20,6 +20,17 @@
 | 9 Makale + v1.0 | TODO | v1.0 | |
 
 ## Aktif faz ayrıntısı
+## Phase 1 — IN PROGRESS (started 2026-11-16)
+- [ ] env çekirdeği (tools/clock/faults/oracle/registry) + 2 örnek görev + testler — env-task-author alt ajanı.
+- [x] `agentvar/seeds.py` H(domain,stream,*parts) + testler (7).
+- [x] `agentvar/serving/client.py` (gizli retry yok, InfraError, context_exceeded) + testler (4).
+- [x] `agentvar/tracelog/{schema,writer}.py` + config_hash + testler (4).
+- [x] `agentvar/agent/loop.py` + `prompts/system.txt` + testler (10, sahte istemci/ortam).
+- [x] `agentvar/runner/{context,episode,sanity}.py`, `configs/sanity.yaml`, `make sanity`; `agentvar/reports/samples.py`.
+- [ ] make sanity (sunucu) → birebir aynı mı.
+- [ ] docs/samples/ 5 episod.
+- [ ] Kapı + merge + tag core-v1.
+
 ## Phase 0 — DONE (2026-11-16, tag env-v1)
 - [x] Repo hijyeni: `.gitignore`, CLAUDE.md/.claude zorla eklendi (global gitignore `**/CLAUDE.md`); docs/source'ta 3 PDF var.
 - [x] Donanım envanteri → ENVIRONMENT.md (M5, 4P+6E, 24 GB, macOS 27.0.1, MacBook Air fansız).

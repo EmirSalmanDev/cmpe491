@@ -1,0 +1,16 @@
+# D0·S0·E0 determinism sanity check (Phase 1). Domain calib; never used in analysis.
+name: sanity
+domain: calib
+block: 0
+model:
+  name: Qwen3-4B-Instruct-2507
+  file: models/Qwen_Qwen3-4B-Instruct-2507-Q8_0.gguf
+  file_sha256: 260b5b5b6ad73e44df81a43ea1f5c11c37007b6bac18eb3cd2016e8667c19662
+  quant: Q8_0
+server:
+  url: http://127.0.0.1:8080
+  commit: dd099a6bf30c50627f6ae18915fbb687539a704d
+  flags_hash_file: runs/server/flags_hash.txt
+tasks: [ex_files_easy, ex_inv_medium]
+cells: [D0S0E0]
+reps: [0, 1, 2]

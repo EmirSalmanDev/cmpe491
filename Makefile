@@ -1,5 +1,5 @@
 # agentvar — single entry point. Targets are added phase by phase (see PLAN.md).
-.PHONY: setup test lint fmt check server server-stop server-status smoke models llama
+.PHONY: setup test lint fmt check server server-stop server-status smoke models llama sanity
 
 UV ?= uv
 PY := $(UV) run python
@@ -40,3 +40,6 @@ server-status:
 
 smoke:
 	$(PY) scripts/smoke_server.py
+
+sanity:
+	$(PY) -m agentvar.runner.sanity
