@@ -1,0 +1,45 @@
+{
+  "all_identical": true,
+  "tasks": {
+    "ex_files_easy": {
+      "reps": [
+        0,
+        1,
+        2
+      ],
+      "identical_texts": true,
+      "identical_prompts": true,
+      "identical_actions": true,
+      "outcomes": {
+        "0": "success",
+        "1": "success",
+        "2": "success"
+      },
+      "n_llm_calls": {
+        "0": 5,
+        "1": 5,
+        "2": 5
+      }
+    },
+    "ex_inv_medium": {
+      "reps": [
+        0,
+        1,
+        2
+      ],
+      "identical_texts": true,
+      "identical_prompts": true,
+      "identical_actions": true,
+      "outcomes": {
+        "0": "success",
+        "1": "success",
+        "2": "success"
+      },
+      "n_llm_calls": {
+        "0": 4,
+        "1": 4,
+        "2": 4
+      }
+    }
+  }
+}

@@ -39,5 +39,6 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 markers = ["server: needs a running llama-server (deselected by default)"]
 addopts = "-m 'not server'"

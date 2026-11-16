@@ -1,0 +1,33 @@
+{
+  "all_identical": true,
+  "tasks": {
+    "ex_files_easy": {
+      "reps": [
+        0
+      ],
+      "identical_texts": true,
+      "identical_prompts": true,
+      "identical_actions": true,
+      "outcomes": {
+        "0": "success"
+      },
+      "n_llm_calls": {
+        "0": 17
+      }
+    },
+    "ex_inv_medium": {
+      "reps": [
+        0
+      ],
+      "identical_texts": true,
+      "identical_prompts": true,
+      "identical_actions": true,
+      "outcomes": {
+        "0": "fail_verifier"
+      },
+      "n_llm_calls": {
+        "0": 14
+      }
+    }
+  }
+}
