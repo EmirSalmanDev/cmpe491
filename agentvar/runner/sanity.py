@@ -34,18 +34,20 @@ def next_run_dir(base: pathlib.Path) -> pathlib.Path:
 
 
 def compare(rows: list[dict]) -> dict:
-    steps: dict[tuple[str, int], list[dict]] = defaultdict(list)
+    """Group episodes by (task, cell); compare all reps within a group."""
+    steps: dict[str, list[dict]] = defaultdict(list)
     eps: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
         if r["type"] == "step":
-            steps[(r["task_id"], r["rep"])].append(r)
+            steps[r["run_id"]].append(r)
         else:
-            eps[r["task_id"]].append(r)
+            c = r["cell"]
+            eps[f"{r['task_id']}/D{c['D']}S{c['S']}E{c['E']}"].append(r)
     report = {}
-    for task_id, task_eps in sorted(eps.items()):
+    for group, task_eps in sorted(eps.items()):
         sig = {}
         for e in task_eps:
-            st = sorted(steps[(task_id, e["rep"])], key=lambda s: s["llm_call_idx"])
+            st = sorted(steps[e["run_id"]], key=lambda s: s["llm_call_idx"])
             sig[e["rep"]] = {
                 "texts": [s["completion"]["text"] for s in st],
                 "prompts": [s["prompt_sha256"] for s in st],
@@ -53,7 +55,7 @@ def compare(rows: list[dict]) -> dict:
                 "outcome": e["outcome"],
             }
         first = next(iter(sig.values()))
-        report[task_id] = {
+        report[group] = {
             "reps": sorted(sig),
             "identical_texts": all(v["texts"] == first["texts"] for v in sig.values()),
             "identical_prompts": all(v["prompts"] == first["prompts"] for v in sig.values()),
@@ -71,7 +73,7 @@ def main() -> int:
     ctx = RunContext.load(args.config)
     cfg = ctx.config
     tasks = {t.task_id: t for t in all_tasks()}
-    out_dir = next_run_dir(ROOT / "runs" / "sanity")
+    out_dir = next_run_dir(ROOT / "runs" / cfg["name"])
     client = LlamaClient(ctx.server_url)
     with JsonlWriter(out_dir / "episodes.jsonl") as w:
         for task_id in cfg["tasks"]:
@@ -89,6 +91,9 @@ def main() -> int:
                     )
                     print(f"{task_id} {label} r{rep}: {ep.outcome} calls={ep.n_llm_calls} {ep.wall_ms:.0f} ms")
     report = compare(read_jsonl(out_dir / "episodes.jsonl"))
+    if all(len(v["reps"]) < 2 for v in report.values()):
+        print("no group has >=2 reps; nothing to compare")
+        return 0
     ok = all(v["identical_texts"] and v["identical_actions"] and v["identical_prompts"] for v in report.values())
     (out_dir / "report.json").write_text(json.dumps({"all_identical": ok, "tasks": report}, indent=2))
     print(json.dumps(report, indent=1))

@@ -138,3 +138,25 @@ def test_system_prompt_fixed_order():
     s = render_system_prompt(SPECS)
     assert s.index('"name":"noop"') < s.index('"name":"bump"')
     assert "{tools}" not in s
+
+
+def test_sanity_compare_groups_by_cell():
+    from agentvar.runner.sanity import compare
+
+    def ep(rep, D, actions):
+        return {
+            "type": "episode",
+            "run_id": f"t-D{D}-{rep}",
+            "task_id": "t",
+            "rep": rep,
+            "cell": {"D": D, "S": 0, "E": 0},
+            "action_sequence_canonical": actions,
+            "outcome": "success",
+        }
+
+    rows = [ep(0, 0, ["a"]), ep(1, 0, ["a"]), ep(0, 1, ["b"])]
+    rep = compare(rows)
+    assert set(rep) == {"t/D0S0E0", "t/D1S0E0"}
+    assert rep["t/D0S0E0"]["identical_actions"] and rep["t/D0S0E0"]["reps"] == [0, 1]
+    rows.append(ep(1, 1, ["c"]))
+    assert not compare(rows)["t/D1S0E0"]["identical_actions"]
