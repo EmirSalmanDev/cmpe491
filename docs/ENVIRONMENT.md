@@ -1,0 +1,54 @@
+# ENVIRONMENT.md — Donanım, yazılım ve sunucu sabitleri
+
+Kayıt tarihi: 2026-11-16 (Faz 0). Bu dosyadaki değerler ana deney öncesi (Faz 6 ön kontrol) yeniden doğrulanır.
+
+## 1. Donanım
+| Alan | Değer | Kaynak komut |
+|---|---|---|
+| Makine | MacBook Air (Mac17,3), **fansız** | `system_profiler SPHardwareDataType` |
+| Çip | Apple M5 | `sysctl machdep.cpu.brand_string` |
+| Çekirdek | 10 (4 performans "Super" + 6 verimlilik) | `sysctl hw.ncpu hw.perflevel0.physicalcpu hw.perflevel1.physicalcpu` |
+| Bellek | 24 GB (`hw.memsize: 25769803776`) | `sysctl hw.memsize` |
+| İşletim sistemi | macOS 27.0.1 (build 26A434) | `sw_vers` |
+| Disk boş | ~595 GiB | `df -h` |
+
+**Not (termal):** MacBook Air fansızdır; uzun koşularda termal kısma (throttling) tok/s'yi düşürebilir. Bu duvar saatini etkiler;
+çıktı metnini etkileyip etkilemediği Faz 2 kalibrasyonunda ayrıca bakılır. Uzun koşular prizde, kapak açık, `caffeinate` altında.
+
+## 2. Yazılım
+| Bileşen | Sürüm |
+|---|---|
+| Xcode CLT / clang | Apple clang 17.0.0 (clang-1700.6.3.2) |
+| cmake | 4.3.3 |
+| uv | 0.12.21 |
+| Python | 3.12 (uv yönetimli, `.python-version`) |
+
+## 3. llama.cpp (sabit)
+- Depo: `third_party/llama.cpp` (git submodule), **commit `dd099a6bf30c50627f6ae18915fbb687539a704d`** (build 12413, 2026-11-15) — revizyonun referans commit'i; sorunsuz derlendi.
+- Derleme: `cmake -B build -DGGML_METAL=ON -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF && cmake --build build -j 8 --target llama-server llama-cli` (`make llama`).
+- `llama-server --version`: `version: 1.0.0-dev (build 12413, commit dd099a6bf)`, `built with AppleClang 17.0.0.17000603 for Darwin arm64`.
+- Tam `--help` çıktısı: `docs/llama-server-help.txt` (bayrak adları buradan doğrulandı).
+
+## 4. Sunucu bayrakları (PROTOCOL §2; S0 ve S1'de aynı) — `scripts/serve.sh`
+```
+llama-server -m models/<model>.gguf --host 127.0.0.1 --port 8080
+  --parallel 4 -c 32768 --no-kv-unified          # 4 slot × 8192 bağlam, slot başına ayrık KV
+  -t 4 -tb 4 -ngl 99 -fa on -b 2048 -ub 512 --seed 0
+  --cont-batching --no-context-shift
+  --cache-ram 0 --no-cache-idle-slots --cache-reuse 0
+  --jinja --reasoning off --metrics --slots
+```
+Gerekçeler (ayrıntı `docs/DECISIONS.md`):
+- `-t 4`: performans çekirdeği sayısı. `-fa on`, `-b/-ub`: varsayılan `auto`/örtük değerler yerine açık sabit.
+- `--no-kv-unified`: bu sürümde `--parallel` açık verildiğinde varsayılan zaten kapalı; açıkça yazıldı.
+- `--cache-ram 0 --no-cache-idle-slots --cache-reuse 0`: sunucunun RAM'deki istem önbelleği (bu sürümde varsayılan 8192 MiB) ve
+  boşta slot önbelleği **gizli değişkenlik kaynağı** olabilir; istek düzeyinde `cache_prompt=false` ile birlikte kapatıldı.
+- `--reasoning off`: düşünme modu kapalı (PROTOCOL §3).
+- Ortamdaki `LLAMA_ARG_*` değişkenleri `serve.sh` içinde temizlenir. Tam komut `runs/server/server_cmd.txt`, `flags_hash` = model yolu
+  basename'e indirgenmiş bayrak listesinin sha256'sı (`runs/server/flags_hash.txt`).
+
+## 5. Model
+(Faz 0 model seçimi sonrası doldurulur.)
+
+## 6. Duman testi sonuçları
+(`scripts/smoke_server.py` çıktısı sonrası doldurulur.)
