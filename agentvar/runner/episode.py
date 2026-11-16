@@ -27,8 +27,9 @@ from agentvar.serving.telemetry import SlotSampler, metrics_snapshot, wait_idle
 from agentvar.tracelog.schema import Cell, EpisodeRow, Header, Seeds, StepRow
 from agentvar.tracelog.writer import JsonlWriter
 
-# rate 0.05/s/client selected in Phase 2 calibration (results/calib/selection.json); re-checked in the Phase 4 pilot
-DEFAULT_LOAD = {"rate_per_s": 0.05, "horizon_s": 900.0, "lead_s": 1.0}
+# Protocol S1 = closed-loop (3 background requests always in flight), Phase 2 review M2 (DECISIONS 2026-11-17).
+# Poisson mode is kept for the recorded Phase 2 calibration runs.
+DEFAULT_LOAD: dict[str, Any] = {"mode": "closed", "rate_per_s": None, "horizon_s": 900.0, "lead_s": 1.0}
 
 
 def run_id_for(domain: str, block: int, task_id: str, cell: Cell, rep: int, attempt: int) -> str:
@@ -42,7 +43,7 @@ class EpisodeRunner:
         self,
         ctx: RunContext,
         out_dir: pathlib.Path,
-        load_cfg: dict[str, float] | None = None,
+        load_cfg: dict[str, Any] | None = None,
         *,
         n_probs: int | None = None,
         prompt_store: pathlib.Path | None = None,
@@ -94,12 +95,17 @@ class EpisodeRunner:
         bg: BackgroundLoad | None = None
         if cell.S == 1:
             pool, rendered = self._bg_prompts()
-            sched = make_schedule(base["bg"], self.load_cfg["rate_per_s"], self.load_cfg["horizon_s"], sorted(pool))
+            mode = self.load_cfg["mode"]
+            sched = make_schedule(
+                base["bg"], self.load_cfg["rate_per_s"], self.load_cfg["horizon_s"], sorted(pool), mode=mode
+            )
             sdir = self.out_dir / "bg_schedule"
             sdir.mkdir(parents=True, exist_ok=True)
             (sdir / f"{header.run_id}.json").write_text(json.dumps([asdict(a) for a in sched]))
-            bg = BackgroundLoad(ctx.server_url, sched, pool, rendered, self.bg_log, header.run_id)
-            load_info.update({k: self.load_cfg[k] for k in ("rate_per_s", "horizon_s", "lead_s")})
+            bg = BackgroundLoad(
+                ctx.server_url, sched, pool, rendered, self.bg_log, header.run_id, closed=mode == "closed"
+            )
+            load_info.update({k: self.load_cfg[k] for k in ("mode", "rate_per_s", "horizon_s", "lead_s")})
             bg.start()
             time.sleep(self.load_cfg["lead_s"])
             self.client.bg_inflight_fn = lambda: bg.inflight

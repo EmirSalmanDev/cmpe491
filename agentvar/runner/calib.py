@@ -45,6 +45,9 @@ def cmd_episodes(a: argparse.Namespace) -> int:
     load = dict(ctx.config.get("load") or {})
     if a.rate is not None:
         load["rate_per_s"] = a.rate
+        load["mode"] = "poisson"
+    if a.closed:
+        load["mode"] = "closed"
     runner = EpisodeRunner(ctx, out, load, n_probs=a.n_probs, prompt_store=PROMPTS)
     tasks = {t.task_id: t for t in all_tasks()}
     try:
@@ -164,7 +167,8 @@ def main() -> int:
     e.add_argument("--cells", nargs="+", default=["D0S0E0"])
     e.add_argument("--reps", nargs="+", type=int, default=[0])
     e.add_argument("--repeats", type=int, default=1)
-    e.add_argument("--rate", type=float, default=None)
+    e.add_argument("--rate", type=float, default=None, help="Poisson rate (calibration of the old mode)")
+    e.add_argument("--closed", action="store_true", help="closed-loop S1 (protocol mode)")
     e.add_argument("--n-probs", type=int, default=None)
     s = sub.add_parser("single")
     s.add_argument("--check", required=True)

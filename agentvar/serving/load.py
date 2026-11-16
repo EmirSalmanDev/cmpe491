@@ -1,10 +1,14 @@
-"""S1 background load (PROTOCOL §2): 3 background clients replaying a pre-generated nominal Poisson schedule.
+"""S1 background load (PROTOCOL §2): 3 background clients replaying a pre-generated request schedule.
 
-* Schedule: per client, exponential inter-arrival times with rate ``rate_per_s`` and uniformly drawn
-  prompt ids from ``configs/bg_prompts.jsonl``; generated deterministically from the episode's ``bg`` seed
-  (``H(domain, "bg", task, rep)``) BEFORE the episode and written to disk.
-* Execution: each client thread sends its requests sequentially; a request starts at its nominal time or,
-  if the client is still busy, as soon as the previous one finishes (``queue_wait_ms`` = actual - nominal).
+Two modes (Phase 2 review M2 -> protocol mode is ``closed``):
+* ``closed`` (protocol): each client sends its pre-drawn sequence of (prompt id, seed) back-to-back, so exactly
+  3 background requests are in flight for the whole focal episode, independent of episode length (and hence of E).
+  ``nominal_s`` is 0 for every arrival and ``queue_wait_ms`` is not meaningful (logged as null).
+* ``poisson`` (Phase 2 calibration only): per client, exponential inter-arrival times with rate ``rate_per_s``,
+  first arrival at t=0; a request starts at its nominal time or, if the client is still busy, as soon as the
+  previous one finishes (``queue_wait_ms`` = actual - nominal).
+Both are generated deterministically from the episode's ``bg`` seed (``H(domain, "bg", task, rep)``; per client
+``random.Random(f"{bg_seed}|client|{c}")``) BEFORE the episode and written to disk.
 * Realised arrivals/waits/token counts are appended to ``bg.jsonl``. ``stop()`` stops issuing new requests and
   drains (waits for in-flight requests); the runner additionally waits for an idle server before the next focal.
 Background requests use temperature 0.7 with a schedule-derived seed, ``cache_prompt=false``, no n_probs/grammar.
@@ -42,13 +46,29 @@ def load_pool(path: pathlib.Path = BG_POOL) -> list[dict[str, Any]]:
         return [json.loads(line) for line in f if line.strip()]
 
 
+CLOSED_MAX_PER_CLIENT = 400  # far more than any focal episode can consume
+
+
 def make_schedule(
-    bg_seed: int, rate_per_s: float, horizon_s: float, prompt_ids: list[str], n_clients: int = N_BG_CLIENTS
+    bg_seed: int,
+    rate_per_s: float | None,
+    horizon_s: float,
+    prompt_ids: list[str],
+    n_clients: int = N_BG_CLIENTS,
+    *,
+    mode: str = "poisson",
 ) -> list[Arrival]:
-    """Deterministic nominal schedule (sorted by client, then time)."""
+    """Deterministic schedule (sorted by client, then index). ``mode='closed'`` ignores rate/horizon."""
+    if mode not in ("poisson", "closed"):
+        raise ValueError(f"unknown load mode {mode!r}")
     out: list[Arrival] = []
     for c in range(n_clients):
         rng = random.Random(f"{bg_seed}|client|{c}")
+        if mode == "closed":
+            for j in range(CLOSED_MAX_PER_CLIENT):
+                out.append(Arrival(c, j, 0.0, rng.choice(prompt_ids), rng.randrange(2**31 - 1)))
+            continue
+        assert rate_per_s is not None
         t, j = 0.0, 0
         # first arrival at t=0 so load is present when the focal episode starts
         while t < horizon_s:
@@ -67,6 +87,8 @@ class BackgroundLoad:
         rendered: dict[str, str],
         log_path: pathlib.Path,
         run_id: str,
+        *,
+        closed: bool = False,
     ) -> None:
         self.base_url = base_url
         self.schedule = schedule
@@ -74,6 +96,7 @@ class BackgroundLoad:
         self.rendered = rendered
         self.log_path = log_path
         self.run_id = run_id
+        self.closed = closed
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._inflight = 0
@@ -127,7 +150,7 @@ class BackgroundLoad:
                     **asdict(a),
                     "actual_start_s": round(start, 4),
                     "end_s": round(end, 4),
-                    "queue_wait_ms": round(max(0.0, start - a.nominal_s) * 1000, 2),
+                    "queue_wait_ms": None if self.closed else round(max(0.0, start - a.nominal_s) * 1000, 2),
                     "prompt_tokens": d.get("tokens_evaluated"),
                     "completion_tokens": d.get("tokens_predicted"),
                     "error": err,

@@ -76,3 +76,36 @@ def test_background_load_and_sampler(tmp_path):
     assert rows and all(r["error"] is None and r["queue_wait_ms"] >= 0 for r in rows)
     assert wait_idle(url, timeout_s=5) >= 0
     srv.shutdown()
+
+
+def test_closed_schedule():
+    ids = [f"bg{i:03d}" for i in range(240)]
+    a = make_schedule(7, None, 0, ids, mode="closed")
+    assert a == make_schedule(7, None, 0, ids, mode="closed")
+    assert all(x.nominal_s == 0.0 for x in a)
+    assert {x.client for x in a} == set(range(N_BG_CLIENTS))
+    import pytest
+
+    with pytest.raises(ValueError):
+        make_schedule(7, None, 0, ids, mode="burst")
+
+
+def test_closed_load_keeps_three_inflight(tmp_path):
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{srv.server_address[1]}"
+    sched = make_schedule(1, None, 0, ["p"], mode="closed")
+    bg = BackgroundLoad(
+        url, sched, {"p": {"id": "p", "n_predict": 8}}, {"p": "P"}, tmp_path / "bg.jsonl", "r", closed=True
+    )
+    bg.start()
+    time.sleep(0.4)
+    inflight = []
+    for _ in range(10):
+        inflight.append(bg.inflight)
+        time.sleep(0.05)
+    bg.stop()
+    assert min(inflight) >= 2 and max(inflight) == 3
+    rows = [json.loads(line) for line in (tmp_path / "bg.jsonl").read_text().splitlines()]
+    assert all(r["queue_wait_ms"] is None for r in rows)
+    srv.shutdown()

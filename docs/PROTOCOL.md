@@ -39,11 +39,17 @@ Hipotezler yönlüdür ama sonuç ne çıkarsa raporlanır:
 Cache aç/kapat ayrı bir faktördür ve bu deneyde **manipüle edilmez**. Not: `cache_prompt=false` önceki isteğin önek
 kullanımını engeller, mevcut üretimin KV mekanizmasını kapatmaz.
 
-**S1 arka plan yükü:** 3 arka plan istemcisi (diğer 3 slot), önceden üretilmiş sabit istem havuzundan
-(`configs/bg_prompts.jsonl`, değişken uzunluk), nominal geliş takvimi `H(domain,"bg",task,rep,k)` ile deterministik üretilir
-(Poisson, oran `[PILOT]`). Kaydedilen: her odak LLM çağrısı sırasında aktif slot sayısı (`/slots` örneklemesi), arka plan
-token uzunlukları, bekleme süreleri, blok kimliği. Odak episoddan önce ve sonra arka plan kuyruğu boşaltılır.
-Odak episodlar **birbirine yük oluşturmaz** (aynı anda tek odak episod).
+**S1 arka plan yükü (Faz 2 sonrası, kapalı döngü):** 3 arka plan istemcisi (diğer 3 slot), önceden üretilmiş sabit istem
+havuzundan (`configs/bg_prompts.jsonl`, değişken uzunluk) **ardışık** istek gönderir: her istemci bir istek bitince sıradakini
+hemen gönderir, böylece odak episod boyunca sürekli 3 arka plan isteği uçuştadır (yük yoğunluğu episod uzunluğundan ve dolayısıyla
+E düzeyinden bağımsızdır; Faz 2 inceleme bulgusu M2). İstem/seed dizisi deterministiktir: `bg_seed = H(domain,"bg",task,rep)`,
+istemci c için `random.Random(f"{bg_seed}|client|{c}")` ile çekilir ve episoddan önce diske yazılır. Arka plan istekleri
+T=0.7 + dizi seed'i, `cache_prompt=false`. Odak episod, arka plan başladıktan sabit `lead_s=1.0` s sonra başlar. Kaydedilen: her odak
+LLM çağrısı sırasında aktif slot sayısı (`/slots` örneklemesi, S0'da da), arka plan token uzunlukları, blok kimliği.
+Odak episoddan sonra yeni arka plan isteği gönderilmez, uçuştakiler boşaltılır ve sunucu boşta beklenir.
+Gerçekleşen yükün zamanlaması duvar saatine bağlıdır ve S1 tedavisinin parçasıdır; S1 episodları bit düzeyinde yeniden oynatılamaz.
+Odak episodlar **birbirine yük oluşturmaz** (aynı anda tek odak episod). (Faz 2'de kalibre edilen Poisson modu yalnız kayıt içindir.)
+**Ön kayıtlı yük kontrolü:** gerçekleşen yük (yüklü çağrı payı, ortalama aktif slot) E düzeyine ve çağrı indeksine göre θ'nın yanında raporlanır.
 
 ### E1-v3 (sınırlı bileşik perturbasyon)
 - Uygun (eligible) araç denemesinde, durum değişiminden **önce** `p=0.10` geçici hata (`{"error":"transient","retryable":true}`), durum değişmez.

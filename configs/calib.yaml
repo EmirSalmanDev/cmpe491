@@ -11,4 +11,5 @@ server:
   url: http://127.0.0.1:8080
   commit: dd099a6bf30c50627f6ae18915fbb687539a704d
   flags_hash_file: runs/server/flags_hash.txt
-load: {rate_per_s: 0.1, horizon_s: 900, lead_s: 1.0}
+# Phase 2 calibration of the Poisson mode used --rate explicitly; protocol S1 mode is closed-loop.
+load: {mode: closed, rate_per_s: null, horizon_s: 900, lead_s: 1.0}
