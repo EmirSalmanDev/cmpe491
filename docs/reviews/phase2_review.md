@@ -164,3 +164,33 @@ No issue invalidates the main contrast at this stage (no confirmatory data exist
 `protocol-v3` freeze.
 
 VERDICT: OK
+
+---
+
+## Re-check after fixes (HEAD `63dc59b`, commits `49662d1`, `bce53ea`, `63dc59b`)
+
+`uv run pytest -q` → 227 passed. Spot checks against `runs/calib/load_closed`, `runs/calib/load_s0_e1`, `results/calib/summary.json`.
+
+| ID | Status | Evidence |
+|---|---|---|
+| M2 | **CLOSED** | S1 now closed-loop (PROTOCOL.md §2 S1 paragraph; `agentvar/serving/load.py` `mode="closed"`, every arrival `nominal_s=0`; `agentvar/runner/episode.py` `DEFAULT_LOAD["mode"]="closed"`). Load intensity no longer depends on episode length. Measured: mean active slots E0 3.99 vs E1 3.97 (diff −0.013), loaded share 100 % overall and in the second half of episodes, 53 bg requests / 0 errors (`summary.json:e_closed_loop`). Focal decode slowed under load (median 21.6 vs 26.2 tok/s at S0), so the load is real. A pre-registered dose-by-E and dose-by-call-index check now sits next to θ (PROTOCOL.md §2, last line). The change was justified on load grounds only (DECISIONS 2026-11-17); it does not rely on divergence data. |
+| M1 | **CLOSED** | The Poisson rate selection is explicitly marked non-informative and superseded (CALIBRATION.md §(e1), with the computed count of 18/21 t=0 burst requests). Closed-loop has no rate parameter. The acceptance rule (a)–(d) is committed in `49662d1` (00:05:55), before the `load_closed` run (directory created 00:06:20, `git_sha` `bce53ea`, clean). Remaining limitation (2 short example tasks) is stated, and the same rule is re-applied in the Phase 4 pilot on long tasks with a stop-and-report fallback. |
+| L1 | CLOSED | Limitation note in CALIBRATION.md "Sınırlılıklar". |
+| L2 | CLOSED | DECISIONS row: null = "not measured", with justification. I accept null over 0. |
+| L3 | CLOSED | `configs/calib.yaml` load `mode: closed`. Pilot/main YAMLs must also carry `load.mode` explicitly so it enters `config_hash` (check in Phase 4). |
+| L4 | CLOSED | PROTOCOL.md §2 now states the actual derivation `random.Random(f"{bg_seed}\|client\|{c}")`. |
+| L5 | CLOSED | Rule committed before data (timestamps above). |
+| L6 | CLOSED | Chosen-token logprob statistics and burst counts are generated from data (CALIBRATION.md mechanism section). |
+| L7 | CLOSED | CALIBRATION.md (a) now bases non-confounding on identical `server_cmd.txt`. |
+| L8 | CLOSED | Crashed overlap attempt documented, cause stated, kept, and excluded from analysis. |
+| L9 | CLOSED | `RunContext.load` refuses domains pilot/main/diag/c2 on a dirty tree (`agentvar/runner/context.py`). |
+
+New observations (all LOW; none block):
+- **N1.** The dirty-tree guard is keyed on the config's `domain` field. The episode `domain` is passed separately to `EpisodeRunner.run(domain=...)`. When writing `runner/matrix.py` (Phase 4), take the domain from the config, or assert the two are equal, so the guard cannot be bypassed. `load_s0_e1` (calib) ran with `bce53ea-dirty`. That is allowed for calib and is covered by the limitations note.
+- **N2.** Closed-loop S1 E0 episodes ran *faster* than the S0 reference (ratio 0.94), even though focal decoding is slower under load. The reason is that idle prefill throughput varies a lot between separately run checks (median 674–1047 tok/s). Wall-clock comparisons between blocks run at different times are therefore not meaningful. Criterion (d) holds regardless. In the main run, randomised interleaving inside blocks handles this. Wall-clock cost results must use within-block comparisons.
+- **N3.** CALIBRATION.md open point 2: with `json_schema`, the returned top-k is probably the pre-grammar distribution. The chosen-token logprob goes as low as −17.86, which means grammar-forced tokens. Before the Phase 5 freeze, the RQ3 "top-1 vs top-2 margin at divergence" must be defined in the frozen code. Either restrict it to grammar-admissible candidates, or explicitly label it as the pre-grammar margin. As written now, it could misstate how close a decision was. This is descriptive only (RQ3), not the primary estimand.
+- **N4.** Closed-loop caps each client at 400 requests (`load.py` `CLOSED_MAX_PER_CLIENT`). This is far beyond any episode's length. For robustness, log a warning or an `infra_error` if a schedule is exhausted, rather than letting the load end silently.
+
+Conclusion: both MED issues are resolved by a design change made before any confirmatory data and justified on load grounds alone. The S manipulation is now isolated from settings and from E-dependent dose, as far as can be tested in calibration. Confirmation on long tasks is pre-registered for the pilot. Phase 2 gate passes.
+
+VERDICT: OK

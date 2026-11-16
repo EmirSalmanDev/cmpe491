@@ -109,3 +109,16 @@ def test_closed_load_keeps_three_inflight(tmp_path):
     rows = [json.loads(line) for line in (tmp_path / "bg.jsonl").read_text().splitlines()]
     assert all(r["queue_wait_ms"] is None for r in rows)
     srv.shutdown()
+
+
+def test_exhausted_flag(tmp_path):
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{srv.server_address[1]}"
+    sched = make_schedule(1, 20.0, 0.05, ["p"])  # tiny schedule -> runs out
+    bg = BackgroundLoad(url, sched, {"p": {"id": "p", "n_predict": 8}}, {"p": "P"}, tmp_path / "bg.jsonl", "r")
+    bg.start()
+    time.sleep(0.6)
+    bg.stop()
+    assert bg.exhausted
+    srv.shutdown()

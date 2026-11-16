@@ -19,7 +19,7 @@ from agentvar.agent.loop import run_agent
 from agentvar.env.faults import EpisodeEnv
 from agentvar.env.task import Task
 from agentvar.env.tools import TOOL_SPECS
-from agentvar.runner.context import RunContext
+from agentvar.runner.context import CLEAN_TREE_DOMAINS, RunContext
 from agentvar.seeds import decode_seed, episode_seeds
 from agentvar.serving.client import LlamaClient
 from agentvar.serving.load import BackgroundLoad, load_pool, make_schedule
@@ -72,6 +72,8 @@ class EpisodeRunner:
 
     def run(self, task: Task, cell: Cell, rep: int, *, domain: str, block: int, attempt: int = 0) -> EpisodeRow:
         ctx = self.ctx
+        if domain in CLEAN_TREE_DOMAINS and ctx.git_sha.endswith("-dirty"):
+            raise RuntimeError(f"domain {domain!r} requires a clean git tree (review N1)")
         base = episode_seeds(domain, task.task_id, rep)
         header = Header(
             run_id=run_id_for(domain, block, task.task_id, cell, rep, attempt),
@@ -155,6 +157,7 @@ class EpisodeRunner:
                 load_info["drain_s"] = round(bg.stop(), 3)
                 load_info["n_bg_requests"] = len(bg.rows)
                 load_info["n_bg_errors"] = sum(1 for r in bg.rows if r["error"])
+                load_info["bg_schedule_exhausted"] = bg.exhausted
         load_info["idle_wait_after_s"] = round(wait_idle(ctx.server_url), 3)
         load_info["metrics_after"] = metrics_snapshot(ctx.server_url)
 

@@ -17,6 +17,7 @@ Background requests use temperature 0.7 with a schedule-derived seed, ``cache_pr
 from __future__ import annotations
 
 import json
+import logging
 import pathlib
 import random
 import threading
@@ -29,6 +30,7 @@ import httpx
 from agentvar.serving.params import canonical_json
 
 N_BG_CLIENTS = 3
+log = logging.getLogger(__name__)
 BG_POOL = pathlib.Path(__file__).resolve().parents[2] / "configs" / "bg_prompts.jsonl"
 
 
@@ -103,11 +105,16 @@ class BackgroundLoad:
         self._threads: list[threading.Thread] = []
         self.t0 = 0.0
         self.rows: list[dict[str, Any]] = []
+        self.exhausted = False  # a client ran out of scheduled requests before stop() (review N4)
 
     @property
     def inflight(self) -> int:
         with self._lock:
             return self._inflight
+
+    def _run_client(self, c: int) -> None:
+        self._client(c)
+        self._client_done(c)
 
     def _client(self, c: int) -> None:
         mine = [a for a in self.schedule if a.client == c]
@@ -158,9 +165,15 @@ class BackgroundLoad:
                 with self._lock:
                     self.rows.append(row)
 
+    def _client_done(self, c: int) -> None:
+        if not self._stop.is_set():
+            with self._lock:
+                self.exhausted = True
+            log.warning("background client %d exhausted its schedule before the focal episode ended", c)
+
     def start(self) -> None:
         self.t0 = time.perf_counter()
-        self._threads = [threading.Thread(target=self._client, args=(c,), daemon=True) for c in range(N_BG_CLIENTS)]
+        self._threads = [threading.Thread(target=self._run_client, args=(c,), daemon=True) for c in range(N_BG_CLIENTS)]
         for t in self._threads:
             t.start()
 

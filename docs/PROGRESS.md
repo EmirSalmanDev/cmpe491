@@ -1,7 +1,7 @@
 # PROGRESS.md — Canlı durum (Claude günceller; yeni oturum buradan devam eder)
 
-**Şu anki faz:** Faz 2 — kapı incelemesinde (branch `phase/2-serving`)
-**Sıradaki prompt:** `PLAN.md Faz 2'yi yürüt.`
+**Şu anki faz:** Faz 2 DONE → sıradaki Faz 3
+**Sıradaki prompt:** `PLAN.md Faz 3'ü yürüt.`
 **Açık engeller:** yok
 **Kullanıcıdan beklenen:** (isteğe bağlı) Durai vd. 2026 PDF'ini tarayıcıdan indirip `docs/source/`'a koymak (otomatik erişim 403).
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 0 Bootstrap | DONE | env-v1 | Qwen3-4B Q8_0, llama.cpp b12413 |
 | 1 Çekirdek | DONE | core-v1 | sanity birebir aynı |
-| 2 Serving + kalibrasyon | IN PROGRESS | serving-v1 | |
+| 2 Serving + kalibrasyon | DONE | serving-v1 | S1 kapalı döngü, reviewer OK |
 | 3 Görevler | TODO | tasks-v1 | |
 | 4 Pilot | TODO | tasks-v2? | |
 | 5 Dondurma 🧑 | TODO | protocol-v3, analysis-v1 | |
@@ -20,16 +20,20 @@
 | 9 Makale + v1.0 | TODO | v1.0 | |
 
 ## Aktif faz ayrıntısı
-## Phase 2 — IN PROGRESS (started 2026-11-16)
+## Phase 2 — DONE (2026-11-17, tag serving-v1)
 - [x] `configs/bg_prompts.jsonl` 240 istem (`scripts/gen_bg_prompts.py`, sha `18150396…`).
-- [x] `serving/load.py` (3 istemci, Poisson takvim `bg` seed'inden, bg.jsonl), `serving/telemetry.py` (/slots 100 ms, S0+S1), `runner/episode.py` S1 (EpisodeRunner), schema v2.
-- [x] `make calib` (`scripts/calib.sh` + `runner/calib.py`): 88 episod + tekil çağrı kontrolleri, ~35 dk. `make calib-report` → `results/calib/summary.json`, `docs/CALIBRATION.md`, `docs/figs/calib_*.png`.
-  - (c) ×10 tekrar: 4/4 (görev,hücre) tek metin; boşta logprob kayması 0/81.
-  - (d) n_probs 0/5: 18/18 ve episodlarda aynı. (b) geçmiş: 18/18 aynı. (a) parallel 1 vs 4: aynı.
-  - (e) S1: yüklü çağrı %100 (üç oranda), süre ×~1.25, bg hata 0. Seçim kural ile **0.05/s/istemci**.
-  - Mekanizma: S1 logprob'ları 27/27 odak çağrıda kaydırıyor (medyan maks|Δ|≈0.03), metin 18/18 aynı → sunucu batch-invariant değil, iki kolay görevde argmax kararlı.
-- [ ] methodology-reviewer (zorunlu) → docs/reviews/phase2_review.md.
-- [ ] Kapı + merge + tag serving-v1.
+- [x] `serving/load.py` (3 istemci; **protokol modu kapalı döngü**, Poisson yalnız kalibrasyon kaydı), `serving/telemetry.py` (/slots 100 ms, S0+S1 eşit), `runner/episode.py` S1 (EpisodeRunner), log schema v2.
+- [x] `make calib` + `make calib-report` → `results/calib/summary.json`, `docs/CALIBRATION.md` (otomatik), `docs/figs/calib_*.png`.
+  - (c) ×10 tekrar 4/4 tek metin; boşta logprob kayması 0/81. (d) n_probs 0/5 aynı. (b) önceki istek geçmişi etkisiz. (a) parallel 1 vs 4 boşta aynı.
+  - (e) Kapalı döngü kabul kuralı (önceden commit'lendi) **KABUL**: yüklü çağrı %100 (ikinci yarı %100), E1−E0 aktif slot farkı −0.01, süre ≤1.09× S0, bg hata 0.
+  - Mekanizma (keşifsel): S1 logprob'ları tüm odak çağrılarda kaydırıyor (kapalı döngü 57/57, medyan maks|Δ|≈0.04), D0 metin 30/30 episodda aynı.
+- [x] methodology-reviewer: VERDICT OK (M1/M2 + L1–L9 kapandı; yeniden kontrol OK) → `docs/reviews/phase2_review.md`. N1 (episod düzeyi temiz ağaç) ve N4 (istek tavanı bayrağı) de kapatıldı.
+- Kapı kanıtı: `make check` → 228 passed; `make calib-report` → `wrote docs/CALIBRATION.md`; CALIBRATION (e2) "Sonuç (KABUL)".
+- **Sonraki fazlara notlar:**
+  - Faz 4 pilot: kapalı döngü kabul kuralını ana görevlerle (uzun/zor, ikinci yarı) yeniden uygula; `matrix.py` config domain'i ile runner domain'ini eşleştir (N1).
+  - Süre karşılaştırmaları yalnız aynı blok içinde yapılmalı (N2: ayrı koşular arası boşta prefill hızı değişken).
+  - Faz 5: RQ3 "ilk iki aday logprob marjı" grammar öncesi dağılım → ya grammar-geçerli tokenlarla sınırla ya "pre-grammar margin" diye etiketle (N3).
+  - Erken sinyal: kolay görevlerde greedy argmax yük altında hiç değişmedi; S etkisi küçük/sıfır çıkabilir (bu da §8'e göre raporlanır). Rate/ayar ayrışma üzerinden **ayarlanmaz**.
 
 ## Phase 1 — DONE (2026-11-16, tag core-v1)
 - [x] env çekirdeği (env-task-author): 14 araç (`tools.py`, saf, para=sent, hata kodları), `clock.py` (deneme başına +1), `faults.py` E1-v3 (`EpisodeEnv`), `oracle.py`, görev kaydı; 2 örnek görev (`ex_files_easy` 3 çağrı, `ex_inv_medium` 4 çağrı, policy oracle).
