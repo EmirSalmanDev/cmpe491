@@ -80,7 +80,7 @@ Odak episodlar **birbirine yük oluşturmaz** (aynı anda tek odak episod).
   ana deneyde n_probs bütün hücrelerde aynı değerde sabitlenir), (e) S1'de yükün gerçekten uygulandığının kanıtı (aktif slot dağılımı).
   "Üç aynı çıktı determinizm kanıtı değildir" — kalibrasyon raporu bunu açıkça söyler.
 
-## 6. Log şeması (JSONL, `schema_version: 1`)
+## 6. Log şeması (JSONL, `schema_version: 2`)
 Adım satırı: `run_id, schema_version, config_hash, git_sha, model{name,file_sha256,quant}, server{commit,flags_hash},
 domain, block, cell{D,S,E}, task_id, difficulty, rep, seeds{decode_call,env,bg}, step, llm_call_idx, prompt_sha256, prompt_tokens,
 completion{text, tokens, top_logprobs}, parse{ok, retries}, tool_call{name,args_canonical}, observation{text_sha256, fault, list_permuted},
@@ -88,6 +88,9 @@ serving{active_slots_samples, bg_inflight, queue_wait_ms}, virtual_time, wall_ms
 Episod özeti satırı (`type: "episode"`): `outcome, success, n_tool_attempts, n_llm_calls, total_tokens, faults_injected,
 action_sequence_canonical, verifier_details, wall_ms`.
 Arka plan istekleri ayrı dosyada (`bg.jsonl`): istem id, nominal/gerçek geliş, token sayıları, bekleme.
+v2 (Faz 2) ekleri: `serving.active_at_start` (istek gönderilmeden hemen önce işlenen slot sayısı), `serving.id_slot`, `serving.timings`;
+episod satırında `load` bloğu (S düzeyi, arka plan oranı, istek/hata sayısı, boşaltma ve boşta-bekleme süreleri, `/metrics` önce/sonra).
+`/slots` örneklemesi **S0 ve S1'de aynı şekilde** yapılır (ölçüm yükü iki düzeyde eşit).
 
 ## 7. Ölçütler ve analiz (dondurulacak)
 - **Birincil:** `V_c = mean_i 2·p_ic(1−p_ic)`; görev tahmincisi `2k(r−k)/(r(r−1))` (i.i.d. tekrar altında yansız; yeni metrik diye sunulmaz).

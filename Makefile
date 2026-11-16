@@ -1,5 +1,5 @@
 # agentvar — single entry point. Targets are added phase by phase (see PLAN.md).
-.PHONY: setup test lint fmt check server server-stop server-status smoke models llama sanity
+.PHONY: setup test lint fmt check server server-stop server-status smoke models llama sanity calib calib-report
 
 UV ?= uv
 PY := $(UV) run python
@@ -43,3 +43,14 @@ smoke:
 
 sanity:
 	$(PY) -m agentvar.runner.sanity
+
+calib:
+	mkdir -p runs/calib
+	caffeinate -dimsu scripts/calib.sh 2>&1 | tee -a runs/calib/calib.out
+	$(UV) run python -m agentvar.runner.calib single --check overlap --mode overlap
+	$(MAKE) calib-report
+
+calib-report:
+	$(PY) -m agentvar.reports.calib_summary > /dev/null
+	$(PY) -m agentvar.reports.calib_select
+	$(PY) -m agentvar.reports.calib_doc

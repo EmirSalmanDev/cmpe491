@@ -4,7 +4,9 @@ Subcommands
   episodes  run focal episodes (task x cell x rep x repeat) -> runs/calib/<check>/episodes.jsonl (resumable)
   single    single-call checks over stored focal prompts -> runs/calib/<check>/calls.jsonl
             modes: replay (D0 + D1 fixed seed, protocol n_probs), nprobs (n_probs 0 vs 5),
-                   history (none / short / long preceding request)
+                   history (none / short / long preceding request),
+                   overlap (mechanism check: D0 focal call alone vs with 3 long background prefills
+                            started 0.0 s / staggered 0.3-0.9 s after the focal request)
 Repeats of the same (task, cell, rep) use ``block = repeat index`` so run ids stay unique while seeds are equal.
 """
 
@@ -13,6 +15,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import threading
+import time
 
 from agentvar.env.tasks import all_tasks
 from agentvar.env.tools import TOOL_SPECS
@@ -92,9 +96,30 @@ def cmd_single(a: argparse.Namespace) -> int:
                 variants = [(f"{d}_np{n}", d, n, "none") for d in ("D0", "D1") for n in (5, 0, 5)]
             elif a.mode == "history":
                 variants = [(f"D0_{h}", "D0", 5, h) for h in ("none", "short", "long", "none")]
+            elif a.mode == "overlap":
+                variants = [(f"D0_{h}", "D0", 5, h) for h in ("none", "ov_t0", "ov_stagger", "none")]
             for k, (label, dec, npb, h) in enumerate(variants):
                 wait_idle(ctx.server_url)
-                if h != "none":
+                threads: list[threading.Thread] = []
+                if h.startswith("ov_"):
+                    longs = pool[-3:]
+                    delays = [0.0, 0.0, 0.0] if h == "ov_t0" else [0.3, 0.6, 0.9]
+                    rendered = [clients[0].apply_template(p["messages"]) for p in longs]
+
+                    def fire(text: str, delay: float) -> None:
+                        time.sleep(delay)
+                        clients[0].http.post(
+                            "/completion",
+                            json={"prompt": text, "n_predict": 32, "temperature": 0.0, "cache_prompt": False},
+                        )
+
+                    threads = [
+                        threading.Thread(target=fire, args=(t, d), daemon=True)
+                        for t, d in zip(rendered, delays, strict=True)
+                    ]
+                    for t in threads:
+                        t.start()
+                elif h != "none":
                     hp = clients[0].apply_template(hist[h]["messages"])
                     clients[0].http.post(
                         "/completion",
@@ -102,6 +127,8 @@ def cmd_single(a: argparse.Namespace) -> int:
                     )
                     wait_idle(ctx.server_url)
                 r = clients[npb].complete(prompt, dec, seed, json_schema=schema)  # type: ignore[arg-type]
+                for t in threads:
+                    t.join()
                 w.write(
                     {
                         "check": a.check,
@@ -118,6 +145,7 @@ def cmd_single(a: argparse.Namespace) -> int:
                         "tokens": r.completion_tokens,
                         "id_slot": r.id_slot,
                         "top_logprobs": r.top_logprobs[:3],
+                        "active_slots_samples": r.active_slots_samples,
                         "timings": r.timings,
                     }
                 )
@@ -140,7 +168,7 @@ def main() -> int:
     e.add_argument("--n-probs", type=int, default=None)
     s = sub.add_parser("single")
     s.add_argument("--check", required=True)
-    s.add_argument("--mode", choices=["replay", "nprobs", "history"], required=True)
+    s.add_argument("--mode", choices=["replay", "nprobs", "history", "overlap"], required=True)
     s.add_argument("--limit", type=int, default=30)
     a = ap.parse_args()
     return cmd_episodes(a) if a.cmd == "episodes" else cmd_single(a)

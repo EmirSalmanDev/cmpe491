@@ -27,7 +27,8 @@ from agentvar.serving.telemetry import SlotSampler, metrics_snapshot, wait_idle
 from agentvar.tracelog.schema import Cell, EpisodeRow, Header, Seeds, StepRow
 from agentvar.tracelog.writer import JsonlWriter
 
-DEFAULT_LOAD = {"rate_per_s": 0.1, "horizon_s": 900.0, "lead_s": 1.0}
+# rate 0.05/s/client selected in Phase 2 calibration (results/calib/selection.json); re-checked in the Phase 4 pilot
+DEFAULT_LOAD = {"rate_per_s": 0.05, "horizon_s": 900.0, "lead_s": 1.0}
 
 
 def run_id_for(domain: str, block: int, task_id: str, cell: Cell, rep: int, attempt: int) -> str:
