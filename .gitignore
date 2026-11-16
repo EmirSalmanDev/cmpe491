@@ -25,3 +25,4 @@ paper/build/
 .DS_Store
 .idea/
 .vscode/
+runs/**/*.pid

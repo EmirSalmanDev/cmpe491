@@ -25,11 +25,11 @@
 - [x] Donanım envanteri → ENVIRONMENT.md (M5, 4P+6E, 24 GB, macOS 27.0.1, MacBook Air fansız).
 - [x] uv + Py3.12 + pyproject; `make setup` + `make check` yeşil (6 test).
 - [x] llama.cpp `dd099a6` (b12413) submodule, Metal derlendi; `--help` → docs/llama-server-help.txt.
-- [ ] Model indirme (`scripts/fetch_models.sh`, ağ ~2–3 MB/s) + 3 aday probe (`scripts/model_probe.py`).
-- [x] `scripts/serve.sh` + `make server` yazıldı (sunucuyla doğrulanacak).
-- [ ] Duman testi `scripts/smoke_server.py` (yazıldı, koşulacak) → ENVIRONMENT.md §6.
-- [ ] İstem render + JSON kısıt kararı → DECISIONS.
-- [x] `agentvar/` iskeleti, Makefile, tests, pre-commit. [ ] push.
+- [x] 3 aday indirildi (SHA'lar HF ile eşleşti), probe: Qwen 9/10·10/10, Phi 9/10·10/10, Llama 8/10 + gerçek tarih enjeksiyonu → **Qwen3-4B-Instruct-2507 Q8_0** seçildi.
+- [x] `scripts/serve.sh` + `make server` çalışıyor (flags_hash `956a2dc5…`, iki başlatmada aynı).
+- [x] Duman testi 12/12 PASS (3 modelde de) → ENVIRONMENT.md §6. Slot erase 501 (`--slot-save-path` ister) → kullanılmıyor.
+- [x] Render `/apply-template`; kısıt `json_schema` (tool enum + args object) → DECISIONS.
+- [x] `agentvar/` iskeleti, Makefile, tests, pre-commit, push.
 - [x] lit-scout → docs/LITERATURE.md (14 kaynak: 7 tam metin, 6 özet, 1 erişilemedi — Durai vd. 403; elle indirilmeli).
 - [ ] Kapı + PROGRESS + merge + tag env-v1.
 

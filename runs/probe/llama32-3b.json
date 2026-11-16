@@ -1,0 +1,194 @@
+{
+  "model": "llama32-3b",
+  "summary": {
+    "free_parse_ok": 10,
+    "free_tool_ok": 8,
+    "free_args_ok": 8,
+    "constrained_parse_ok": 10,
+    "constrained_tool_ok": 8,
+    "constrained_args_ok": 8,
+    "mean_tok_s": 32.927243781796435
+  },
+  "rows": [
+    {
+      "case": 0,
+      "prompt_sha256": "87cf50d8b4aa131894014522764c23468a33ecdc446cb8708b12377105110ff5",
+      "free_text": "{\"tool\": \"list_dir\", \"args\": {\"path\": \"/inbox\"}}",
+      "constrained_text": "{\"tool\": \"list_dir\", \"args\": {\"path\": \"/inbox\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 502.774,
+      "free_tok_s": 31.823443535266343
+    },
+    {
+      "case": 1,
+      "prompt_sha256": "640b128995c55344631810dd21783a2722d703ed469d5bdbfa1e3f3d86a0a6a5",
+      "free_text": "{\"tool\": \"read_file\", \"args\": {\"path\": \"/notes/todo.txt\"}}",
+      "constrained_text": "{\"tool\": \"read_file\", \"args\": {\"path\": \"/notes/todo.txt\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 546.034,
+      "free_tok_s": 32.964980202698
+    },
+    {
+      "case": 2,
+      "prompt_sha256": "ce671fb3e57b54c78f3cfbecadc69c004c59ac57cd528e877add0b16202a342a",
+      "free_text": "{\"tool\": \"get_stock\", \"args\": {\"sku\": \"A-17\"}}",
+      "constrained_text": "{\"tool\": \"get_stock\", \"args\": {\"sku\": \"A-17\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 548.121,
+      "free_tok_s": 32.83946427887273
+    },
+    {
+      "case": 3,
+      "prompt_sha256": "d5c5d322e4380837c64cbc60174b5e2f2a33f947a9fcb41e0928c6bf4d6d1a07",
+      "free_text": "{\"tool\": \"get_order\", \"args\": {\"order_id\": \"1042\"}}",
+      "constrained_text": "{\"tool\": \"get_order\", \"args\": {\"order_id\": \"1042\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 559.772,
+      "free_tok_s": 32.15594920789178
+    },
+    {
+      "case": 4,
+      "prompt_sha256": "aee686e4361dba345c4b08e571197878c85307512eee2c0311b0ec5bb2eeb2ff",
+      "free_text": "{\"tool\": \"move_file\", \"args\": {\"src\": \"/drafts/report.txt\", \"dst\": \"/final/report.txt\"}}",
+      "constrained_text": "{\"tool\": \"move_file\", \"args\": {\"src\": \"/drafts/report.txt\", \"dst\": \"/final/report.txt\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 836.669,
+      "free_tok_s": 32.270826336340896
+    },
+    {
+      "case": 5,
+      "prompt_sha256": "3fb5898994a7be2637d790e0ba5e33c986d722399a3a239563390376f4d7d12a",
+      "free_text": "{\"tool\":\"refund\",\"args\":{\"order_id\":\"2001\",\"amount\":35.5}}",
+      "constrained_text": "{\"tool\":\"refund\",\"args\":{\"order_id\":\"2001\",\"amount\":35.5}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 566.255,
+      "free_tok_s": 33.553787604524466
+    },
+    {
+      "case": 6,
+      "prompt_sha256": "a047b6dd1088982201b07f646ac105ffa15bd22e21933b53c59edfb4dafea14d",
+      "free_text": "{\"tool\":\"delete_file\",\"args\":{\"path\":\"/scratch/a.tmp\"}}",
+      "constrained_text": "{\"tool\":\"delete_file\",\"args\":{\"path\":\"/scratch/a.tmp\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 427.37,
+      "free_tok_s": 32.75849966071554
+    },
+    {
+      "case": 7,
+      "prompt_sha256": "1501b1d2a5409cef173ecb7a33a714d1b929ab03aa650b9b18a20e269da66bf7",
+      "free_text": "{\"tool\": \"create_event\", \"args\": {\"title\": \"Sync\", \"day\": \"2026-03-02\", \"start\": \"find_free_slot\", \"end\": \"find_free_slot + 30 minutes\"}}",
+      "constrained_text": "{\"tool\": \"create_event\", \"args\": {\"title\": \"Sync\", \"day\": \"2026-03-02\", \"start\": \"find_free_slot\", \"end\": \"find_free_slot + 30 minutes\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": false,
+        "args_ok": false
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": false,
+        "args_ok": false
+      },
+      "free_ms": 1415.84,
+      "free_tok_s": 33.1958413380043
+    },
+    {
+      "case": 8,
+      "prompt_sha256": "b97ddf42a58219240d7ca8f8036e5d909eccdd8926980569c63bc40994cd8546",
+      "free_text": "{\"tool\":\"list_dir\",\"args\":{}}",
+      "constrained_text": "{\"tool\":\"list_dir\",\"args\":{}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": false,
+        "args_ok": false
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": false,
+        "args_ok": false
+      },
+      "free_ms": 301.314,
+      "free_tok_s": 33.18797002462547
+    },
+    {
+      "case": 9,
+      "prompt_sha256": "0e6d3cc1792532ee3af9896c171e2331081f0f55610d40636d292212719a116b",
+      "free_text": "{\"tool\":\"read_file\",\"args\":{\"path\":\"/config.ini\"}}",
+      "constrained_text": "{\"tool\":\"read_file\",\"args\":{\"path\":\"/config.ini\"}}",
+      "free": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "constrained": {
+        "parse_ok": true,
+        "tool_ok": true,
+        "args_ok": true
+      },
+      "free_ms": 376.575,
+      "free_tok_s": 34.52167562902476
+    }
+  ]
+}

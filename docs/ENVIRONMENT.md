@@ -48,7 +48,23 @@ Gerekçeler (ayrıntı `docs/DECISIONS.md`):
   basename'e indirgenmiş bayrak listesinin sha256'sı (`runs/server/flags_hash.txt`).
 
 ## 5. Model
-(Faz 0 model seçimi sonrası doldurulur.)
+**Seçilen:** Qwen3-4B-Instruct-2507 (non-thinking), Q8_0 — `models/Qwen_Qwen3-4B-Instruct-2507-Q8_0.gguf`
+- Kaynak: `bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF` @ revizyon `ae44f08e1392f39c0e474af10c3ff8355c8b6688`
+- Boyut 4 280 405 216 bayt; **SHA-256 `260b5b5b6ad73e44df81a43ea1f5c11c37007b6bac18eb3cd2016e8667c19662`** (HF `X-Linked-ETag` ile eşleşti)
+- Sohbet şablonu: ChatML (GGUF içi jinja), tarih/saat enjeksiyonu yok.
+
+Değerlendirilen diğer adaylar (indirildi, kullanılmıyor):
+| Model (Q8_0) | Revizyon | SHA-256 |
+|---|---|---|
+| Llama-3.2-3B-Instruct (bartowski) | `5ab33fa94d1d04e903623ae72c95d1696f09f9e8` | `b5607b5090a8280063fff2d706bb3408ca6542341b06aab39c3eca0a28575921` |
+| Phi-4-mini-instruct (bartowski) | `7ff82c2aaa4dde30121698a973765f39be5288c0` | `a12f242c4ee379b9da91673e5d78b30bfacfe4fd86a0b2259d2ecad5d93cb6c7` |
+
+Probe (`scripts/model_probe.py`, 10 sabit JSON-eylem istemi, greedy, domain `calib`; ham çıktı `runs/probe/*.json`):
+| Model | Kısıtsız parse / doğru araç / doğru arg | `json_schema` ile | tok/s (ort.) | Not |
+|---|---|---|---|---|
+| Qwen3-4B-Instruct-2507 | 9 / 9 / 9 | 10 / 10 / 10 | 28.1 | 1 bozuk JSON (`"args:{}`) |
+| Phi-4-mini-instruct | 9 / 9 / 9 | 10 / 10 / 10 | 28.0 | 1 bozuk JSON (`35.5"`) |
+| Llama-3.2-3B-Instruct | 10 / 8 / 8 | 10 / 8 / 8 | 32.9 | Şablon **gerçek tarihi** enjekte ediyor (`Today Date: 16 Nov 2026`) |
 
 ## 6. Duman testi sonuçları (`make server && make smoke`; ham çıktı `runs/smoke/qwen3-4b.json`)
 Model: Qwen3-4B-Instruct-2507 Q8_0, bayraklar §4, `flags_hash 956a2dc5124b6057a82db25aa10a7cb57e22bfff0babc8615bbc982fcd7bd4c7`. 2026-11-16: **12/12 PASS**.
