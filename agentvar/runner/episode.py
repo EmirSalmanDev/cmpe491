@@ -37,12 +37,20 @@ def run_id_for(domain: str, block: int, task_id: str, cell: Cell, rep: int, atte
 class EpisodeRunner:
     """Holds the per-block resources (client, sampler, writer, rendered background prompts)."""
 
-    def __init__(self, ctx: RunContext, out_dir: pathlib.Path, load_cfg: dict[str, float] | None = None) -> None:
+    def __init__(
+        self,
+        ctx: RunContext,
+        out_dir: pathlib.Path,
+        load_cfg: dict[str, float] | None = None,
+        *,
+        n_probs: int | None = None,
+        prompt_store: pathlib.Path | None = None,
+    ) -> None:
         self.ctx = ctx
         self.out_dir = out_dir
         self.load_cfg = {**DEFAULT_LOAD, **(load_cfg or {})}
         self.sampler = SlotSampler(ctx.server_url)
-        self.client = LlamaClient(ctx.server_url, sampler=self.sampler)
+        self.client = LlamaClient(ctx.server_url, sampler=self.sampler, n_probs=n_probs, prompt_store=prompt_store)
         self.writer = JsonlWriter(out_dir / "episodes.jsonl")
         self.bg_log = out_dir / "bg.jsonl"
         self._pool: dict[str, dict[str, Any]] | None = None
