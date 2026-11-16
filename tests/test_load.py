@@ -1,0 +1,78 @@
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from agentvar.serving.load import N_BG_CLIENTS, BackgroundLoad, load_pool, make_schedule
+from agentvar.serving.telemetry import SlotSampler, count_processing, wait_idle
+
+
+def test_pool_fixed():
+    pool = load_pool()
+    assert len(pool) >= 200
+    assert len({p["id"] for p in pool}) == len(pool)
+    words = [p["approx_words"] for p in pool]
+    assert min(words) < 60 and max(words) > 900
+
+
+def test_schedule_deterministic_and_rate():
+    ids = [f"bg{i:03d}" for i in range(240)]
+    a = make_schedule(123, 0.5, 2000, ids)
+    assert a == make_schedule(123, 0.5, 2000, ids)
+    assert a != make_schedule(124, 0.5, 2000, ids)
+    assert {x.client for x in a} == set(range(N_BG_CLIENTS))
+    per_client = len(a) / N_BG_CLIENTS
+    assert 850 < per_client < 1150  # ~ rate * horizon
+    assert all(x.nominal_s == 0 for x in a if x.j == 0)
+
+
+def test_count_processing():
+    assert count_processing([{"is_processing": True}, {"is_processing": False}, {}]) == 1
+
+
+class _Fake(BaseHTTPRequestHandler):
+    busy = 0
+    lock = threading.Lock()
+
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        with _Fake.lock:
+            n = _Fake.busy
+        body = json.dumps([{"id": i, "is_processing": i < n} for i in range(4)]).encode()
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        with _Fake.lock:
+            _Fake.busy += 1
+        time.sleep(0.15)
+        with _Fake.lock:
+            _Fake.busy -= 1
+        body = json.dumps({"content": "x", "tokens_predicted": 3, "tokens_evaluated": 10}).encode()
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def test_background_load_and_sampler(tmp_path):
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{srv.server_address[1]}"
+    pool = {"p": {"id": "p", "n_predict": 8}}
+    sched = make_schedule(1, 20.0, 0.6, ["p"])
+    bg = BackgroundLoad(url, sched, pool, {"p": "PROMPT"}, tmp_path / "bg.jsonl", "run")
+    bg.start()
+    time.sleep(0.1)
+    with SlotSampler(url, interval=0.02) as s:
+        time.sleep(0.3)
+    assert max(s.samples) >= 2
+    drain = bg.stop()
+    assert drain >= 0 and bg.inflight == 0
+    rows = [json.loads(line) for line in (tmp_path / "bg.jsonl").read_text().splitlines()]
+    assert rows and all(r["error"] is None and r["queue_wait_ms"] >= 0 for r in rows)
+    assert wait_idle(url, timeout_s=5) >= 0
+    srv.shutdown()

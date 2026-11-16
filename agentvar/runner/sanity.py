@@ -15,10 +15,9 @@ from collections import defaultdict
 
 from agentvar.env.tasks import all_tasks
 from agentvar.runner.context import ROOT, RunContext
-from agentvar.runner.episode import run_episode
-from agentvar.serving.client import LlamaClient
+from agentvar.runner.episode import EpisodeRunner
 from agentvar.tracelog.schema import Cell
-from agentvar.tracelog.writer import JsonlWriter, read_jsonl
+from agentvar.tracelog.writer import read_jsonl
 
 
 def parse_cell(label: str) -> Cell:
@@ -74,22 +73,15 @@ def main() -> int:
     cfg = ctx.config
     tasks = {t.task_id: t for t in all_tasks()}
     out_dir = next_run_dir(ROOT / "runs" / cfg["name"])
-    client = LlamaClient(ctx.server_url)
-    with JsonlWriter(out_dir / "episodes.jsonl") as w:
+    runner = EpisodeRunner(ctx, out_dir, cfg.get("load"))
+    try:
         for task_id in cfg["tasks"]:
             for label in cfg["cells"]:
                 for rep in cfg["reps"]:
-                    ep = run_episode(
-                        tasks[task_id],
-                        parse_cell(label),
-                        rep,
-                        domain=cfg["domain"],
-                        block=cfg["block"],
-                        ctx=ctx,
-                        client=client,
-                        writer=w,
-                    )
+                    ep = runner.run(tasks[task_id], parse_cell(label), rep, domain=cfg["domain"], block=cfg["block"])
                     print(f"{task_id} {label} r{rep}: {ep.outcome} calls={ep.n_llm_calls} {ep.wall_ms:.0f} ms")
+    finally:
+        runner.close()
     report = compare(read_jsonl(out_dir / "episodes.jsonl"))
     if all(len(v["reps"]) < 2 for v in report.values()):
         print("no group has >=2 reps; nothing to compare")
