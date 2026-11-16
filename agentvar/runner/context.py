@@ -14,6 +14,7 @@ from agentvar.tracelog.schema import ModelInfo, ServerInfo
 from agentvar.tracelog.writer import config_hash
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+CLEAN_TREE_DOMAINS = frozenset({"pilot", "main", "diag", "c2"})
 
 
 def git_sha() -> str:
@@ -44,8 +45,12 @@ class RunContext:
 
     @classmethod
     def load(cls, config_path: str | pathlib.Path, *, verify_model_sha: bool = True) -> RunContext:
+        """Domains pilot/main/diag/c2 refuse to run on a dirty git tree (provenance; Phase 2 review L9)."""
         path = pathlib.Path(config_path)
         cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
+        sha = git_sha()
+        if cfg.get("domain") in CLEAN_TREE_DOMAINS and sha.endswith("-dirty"):
+            raise RuntimeError(f"domain {cfg['domain']!r} requires a clean git tree (git sha {sha})")
         m = cfg["model"]
         if verify_model_sha:
             actual = file_sha256(ROOT / m["file"])
@@ -55,7 +60,7 @@ class RunContext:
         return cls(
             config=cfg,
             config_hash=config_hash(path),
-            git_sha=git_sha(),
+            git_sha=sha,
             model=ModelInfo(name=m["name"], file_sha256=m["file_sha256"], quant=m["quant"]),
             server=ServerInfo(commit=cfg["server"]["commit"], flags_hash=flags_hash),
             server_url=cfg["server"]["url"],

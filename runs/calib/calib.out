@@ -1,0 +1,174 @@
+stopped
+llama-server up on :8080 (pid 6554), flags_hash 956a2dc5124b6057a82db25aa10a7cb57e22bfff0babc8615bbc982fcd7bd4c7
+=== [2026-11-16 23:20:05] (c) long fixed-seed repeats x10
+[repeats] calib-b0-ex_files_easy-D0S0E0-r0-a0: success calls=5 9110 ms
+[repeats] calib-b0-ex_files_easy-D1S0E1-r0-a0: success calls=6 10822 ms
+[repeats] calib-b0-ex_inv_medium-D0S0E0-r0-a0: success calls=4 6741 ms
+[repeats] calib-b0-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 8314 ms
+[repeats] calib-b1-ex_files_easy-D0S0E0-r0-a0: success calls=5 9029 ms
+[repeats] calib-b1-ex_files_easy-D1S0E1-r0-a0: success calls=6 10845 ms
+[repeats] calib-b1-ex_inv_medium-D0S0E0-r0-a0: success calls=4 6766 ms
+[repeats] calib-b1-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 8422 ms
+[repeats] calib-b2-ex_files_easy-D0S0E0-r0-a0: success calls=5 9048 ms
+[repeats] calib-b2-ex_files_easy-D1S0E1-r0-a0: success calls=6 11168 ms
+[repeats] calib-b2-ex_inv_medium-D0S0E0-r0-a0: success calls=4 7075 ms
+[repeats] calib-b2-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 8409 ms
+[repeats] calib-b3-ex_files_easy-D0S0E0-r0-a0: success calls=5 9127 ms
+[repeats] calib-b3-ex_files_easy-D1S0E1-r0-a0: success calls=6 11087 ms
+[repeats] calib-b3-ex_inv_medium-D0S0E0-r0-a0: success calls=4 7027 ms
+[repeats] calib-b3-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 8496 ms
+[repeats] calib-b4-ex_files_easy-D0S0E0-r0-a0: success calls=5 9255 ms
+[repeats] calib-b4-ex_files_easy-D1S0E1-r0-a0: success calls=6 11151 ms
+[repeats] calib-b4-ex_inv_medium-D0S0E0-r0-a0: success calls=4 7076 ms
+[repeats] calib-b4-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 8607 ms
+[repeats] calib-b5-ex_files_easy-D0S0E0-r0-a0: success calls=5 9398 ms
+[repeats] calib-b5-ex_files_easy-D1S0E1-r0-a0: success calls=6 11612 ms
+[repeats] calib-b5-ex_inv_medium-D0S0E0-r0-a0: success calls=4 7113 ms
+[repeats] calib-b5-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 8842 ms
+[repeats] calib-b6-ex_files_easy-D0S0E0-r0-a0: success calls=5 9602 ms
+[repeats] calib-b6-ex_files_easy-D1S0E1-r0-a0: success calls=6 11529 ms
+[repeats] calib-b6-ex_inv_medium-D0S0E0-r0-a0: success calls=4 7227 ms
+[repeats] calib-b6-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 8937 ms
+[repeats] calib-b7-ex_files_easy-D0S0E0-r0-a0: success calls=5 9685 ms
+[repeats] calib-b7-ex_files_easy-D1S0E1-r0-a0: success calls=6 11949 ms
+[repeats] calib-b7-ex_inv_medium-D0S0E0-r0-a0: success calls=4 7446 ms
+[repeats] calib-b7-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 9335 ms
+[repeats] calib-b8-ex_files_easy-D0S0E0-r0-a0: success calls=5 10214 ms
+[repeats] calib-b8-ex_files_easy-D1S0E1-r0-a0: success calls=6 12391 ms
+[repeats] calib-b8-ex_inv_medium-D0S0E0-r0-a0: success calls=4 7815 ms
+[repeats] calib-b8-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 9715 ms
+[repeats] calib-b9-ex_files_easy-D0S0E0-r0-a0: success calls=5 10536 ms
+[repeats] calib-b9-ex_files_easy-D1S0E1-r0-a0: success calls=6 12790 ms
+[repeats] calib-b9-ex_inv_medium-D0S0E0-r0-a0: success calls=4 7997 ms
+[repeats] calib-b9-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 9920 ms
+=== [2026-11-16 23:26:19] (a,ref) single-call replay at --parallel 4
+[replay_p4] prompt 0 done
+[replay_p4] prompt 1 done
+[replay_p4] prompt 2 done
+[replay_p4] prompt 3 done
+[replay_p4] prompt 4 done
+[replay_p4] prompt 5 done
+[replay_p4] prompt 6 done
+[replay_p4] prompt 7 done
+[replay_p4] prompt 8 done
+[replay_p4] prompt 9 done
+[replay_p4] prompt 10 done
+[replay_p4] prompt 11 done
+[replay_p4] prompt 12 done
+[replay_p4] prompt 13 done
+[replay_p4] prompt 14 done
+[replay_p4] prompt 15 done
+[replay_p4] prompt 16 done
+[replay_p4] prompt 17 done
+=== [2026-11-16 23:27:38] (d) n_probs on/off, single call
+[nprobs] prompt 0 done
+[nprobs] prompt 1 done
+[nprobs] prompt 2 done
+[nprobs] prompt 3 done
+[nprobs] prompt 4 done
+[nprobs] prompt 5 done
+[nprobs] prompt 6 done
+[nprobs] prompt 7 done
+[nprobs] prompt 8 done
+[nprobs] prompt 9 done
+[nprobs] prompt 10 done
+[nprobs] prompt 11 done
+[nprobs] prompt 12 done
+[nprobs] prompt 13 done
+[nprobs] prompt 14 done
+[nprobs] prompt 15 done
+[nprobs] prompt 16 done
+[nprobs] prompt 17 done
+=== [2026-11-16 23:31:43] (d) n_probs=0 episodes
+[nprobs0] calib-b0-ex_files_easy-D0S0E0-r0-a0: success calls=5 11270 ms
+[nprobs0] calib-b0-ex_files_easy-D1S0E1-r0-a0: success calls=6 13775 ms
+[nprobs0] calib-b0-ex_inv_medium-D0S0E0-r0-a0: success calls=4 8709 ms
+[nprobs0] calib-b0-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 10908 ms
+[nprobs0] calib-b1-ex_files_easy-D0S0E0-r0-a0: success calls=5 11737 ms
+[nprobs0] calib-b1-ex_files_easy-D1S0E1-r0-a0: success calls=6 14343 ms
+[nprobs0] calib-b1-ex_inv_medium-D0S0E0-r0-a0: success calls=4 8821 ms
+[nprobs0] calib-b1-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 10972 ms
+[nprobs0] calib-b2-ex_files_easy-D0S0E0-r0-a0: success calls=5 11833 ms
+[nprobs0] calib-b2-ex_files_easy-D1S0E1-r0-a0: success calls=6 13913 ms
+[nprobs0] calib-b2-ex_inv_medium-D0S0E0-r0-a0: success calls=4 8813 ms
+[nprobs0] calib-b2-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 10914 ms
+=== [2026-11-16 23:34:01] (b) prior request history, single call
+[history] prompt 0 done
+[history] prompt 1 done
+[history] prompt 2 done
+[history] prompt 3 done
+[history] prompt 4 done
+[history] prompt 5 done
+[history] prompt 6 done
+[history] prompt 7 done
+[history] prompt 8 done
+[history] prompt 9 done
+[history] prompt 10 done
+[history] prompt 11 done
+[history] prompt 12 done
+[history] prompt 13 done
+[history] prompt 14 done
+[history] prompt 15 done
+[history] prompt 16 done
+[history] prompt 17 done
+=== [2026-11-16 23:39:12] (e) load: S0 reference + S1 at three rates
+[load_s0] calib-b0-ex_files_easy-D0S0E0-r0-a0: success calls=5 12116 ms
+[load_s0] calib-b0-ex_files_easy-D0S0E0-r1-a0: success calls=5 12388 ms
+[load_s0] calib-b0-ex_files_easy-D0S0E0-r2-a0: success calls=5 12422 ms
+[load_s0] calib-b0-ex_inv_medium-D0S0E0-r0-a0: success calls=4 9200 ms
+[load_s0] calib-b0-ex_inv_medium-D0S0E0-r1-a0: success calls=4 9380 ms
+[load_s0] calib-b0-ex_inv_medium-D0S0E0-r2-a0: success calls=4 9140 ms
+[load_r0.05] calib-b0-ex_files_easy-D0S1E0-r0-a0: success calls=5 16779 ms
+[load_r0.05] calib-b0-ex_files_easy-D0S1E0-r1-a0: success calls=5 15348 ms
+[load_r0.05] calib-b0-ex_files_easy-D0S1E0-r2-a0: success calls=5 16809 ms
+[load_r0.05] calib-b0-ex_inv_medium-D0S1E0-r0-a0: success calls=4 10637 ms
+[load_r0.05] calib-b0-ex_inv_medium-D0S1E0-r1-a0: success calls=4 11012 ms
+[load_r0.05] calib-b0-ex_inv_medium-D0S1E0-r2-a0: success calls=4 11137 ms
+[load_r0.1] calib-b0-ex_files_easy-D0S1E0-r0-a0: success calls=5 15033 ms
+[load_r0.1] calib-b0-ex_files_easy-D0S1E0-r1-a0: success calls=5 15591 ms
+[load_r0.1] calib-b0-ex_files_easy-D0S1E0-r2-a0: success calls=5 14485 ms
+[load_r0.1] calib-b0-ex_inv_medium-D0S1E0-r0-a0: success calls=4 12119 ms
+[load_r0.1] calib-b0-ex_inv_medium-D0S1E0-r1-a0: success calls=4 11792 ms
+[load_r0.1] calib-b0-ex_inv_medium-D0S1E0-r2-a0: success calls=4 11309 ms
+[load_r0.2] calib-b0-ex_files_easy-D0S1E0-r0-a0: success calls=5 15614 ms
+[load_r0.2] calib-b0-ex_files_easy-D0S1E0-r1-a0: success calls=5 15890 ms
+[load_r0.2] calib-b0-ex_files_easy-D0S1E0-r2-a0: success calls=5 15512 ms
+[load_r0.2] calib-b0-ex_inv_medium-D0S1E0-r0-a0: success calls=4 11212 ms
+[load_r0.2] calib-b0-ex_inv_medium-D0S1E0-r1-a0: success calls=4 11670 ms
+[load_r0.2] calib-b0-ex_inv_medium-D0S1E0-r2-a0: success calls=4 11322 ms
+=== [2026-11-16 23:46:23] (a) --parallel 1 (idle)
+stopped
+llama-server up on :8080 (pid 8934), flags_hash 60f2c24f48d9594f9bf312449d7c12f380a5b87661cb7c973c14b0a830b41c05
+[parallel1] calib-b0-ex_files_easy-D0S0E0-r0-a0: success calls=5 12356 ms
+[parallel1] calib-b0-ex_files_easy-D1S0E1-r0-a0: success calls=6 15060 ms
+[parallel1] calib-b0-ex_inv_medium-D0S0E0-r0-a0: success calls=4 9714 ms
+[parallel1] calib-b0-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 11521 ms
+[parallel1] calib-b1-ex_files_easy-D0S0E0-r0-a0: success calls=5 12555 ms
+[parallel1] calib-b1-ex_files_easy-D1S0E1-r0-a0: success calls=6 15090 ms
+[parallel1] calib-b1-ex_inv_medium-D0S0E0-r0-a0: success calls=4 9778 ms
+[parallel1] calib-b1-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 11572 ms
+[parallel1] calib-b2-ex_files_easy-D0S0E0-r0-a0: success calls=5 12541 ms
+[parallel1] calib-b2-ex_files_easy-D1S0E1-r0-a0: success calls=6 14920 ms
+[parallel1] calib-b2-ex_inv_medium-D0S0E0-r0-a0: success calls=4 9176 ms
+[parallel1] calib-b2-ex_inv_medium-D1S0E1-r0-a0: fail_verifier calls=5 11510 ms
+[replay_p1] prompt 0 done
+[replay_p1] prompt 1 done
+[replay_p1] prompt 2 done
+[replay_p1] prompt 3 done
+[replay_p1] prompt 4 done
+[replay_p1] prompt 5 done
+[replay_p1] prompt 6 done
+[replay_p1] prompt 7 done
+[replay_p1] prompt 8 done
+[replay_p1] prompt 9 done
+[replay_p1] prompt 10 done
+[replay_p1] prompt 11 done
+[replay_p1] prompt 12 done
+[replay_p1] prompt 13 done
+[replay_p1] prompt 14 done
+[replay_p1] prompt 15 done
+[replay_p1] prompt 16 done
+[replay_p1] prompt 17 done
+stopped
+llama-server up on :8080 (pid 9321), flags_hash 956a2dc5124b6057a82db25aa10a7cb57e22bfff0babc8615bbc982fcd7bd4c7
+=== [2026-11-16 23:50:24] DONE

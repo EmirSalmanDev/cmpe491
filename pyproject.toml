@@ -42,3 +42,7 @@ testpaths = ["tests"]
 pythonpath = ["tests"]
 markers = ["server: needs a running llama-server (deselected by default)"]
 addopts = "-m 'not server'"
+
+[tool.ruff.lint.per-file-ignores]
+# document templates: long prose lines inside f-strings
+"agentvar/reports/*_doc.py" = ["E501"]

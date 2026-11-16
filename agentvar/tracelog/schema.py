@@ -1,4 +1,8 @@
-"""JSONL log schema, ``schema_version`` 1 (PROTOCOL §6). Bump SCHEMA_VERSION on any change."""
+"""JSONL log schema (PROTOCOL §6). Bump SCHEMA_VERSION on any change.
+
+v1 (Phase 1): initial. v2 (Phase 2): ``serving.active_at_start``; episode ``load`` block (S level, bg rate,
+bg request counts, idle/drain waits, /metrics snapshots).
+"""
 
 from __future__ import annotations
 
@@ -6,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 Outcome = Literal["success", "fail_verifier", "fail_budget", "fail_parse", "infra_error"]
 
 
@@ -69,6 +73,7 @@ class Observation(_Strict):
 
 class Serving(_Strict):
     active_slots_samples: list[int] | None = None
+    active_at_start: int | None = None
     bg_inflight: int | None = None
     queue_wait_ms: float | None = None
     id_slot: int | None = None
@@ -126,4 +131,5 @@ class EpisodeRow(Header):
     infra_error: str | None = None
     system_prompt_sha256: str
     json_schema_sha256: str
+    load: dict[str, Any] = {}
     wall_ms: float

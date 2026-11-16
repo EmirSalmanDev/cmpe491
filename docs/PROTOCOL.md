@@ -39,11 +39,17 @@ Hipotezler yönlüdür ama sonuç ne çıkarsa raporlanır:
 Cache aç/kapat ayrı bir faktördür ve bu deneyde **manipüle edilmez**. Not: `cache_prompt=false` önceki isteğin önek
 kullanımını engeller, mevcut üretimin KV mekanizmasını kapatmaz.
 
-**S1 arka plan yükü:** 3 arka plan istemcisi (diğer 3 slot), önceden üretilmiş sabit istem havuzundan
-(`configs/bg_prompts.jsonl`, değişken uzunluk), nominal geliş takvimi `H(domain,"bg",task,rep,k)` ile deterministik üretilir
-(Poisson, oran `[PILOT]`). Kaydedilen: her odak LLM çağrısı sırasında aktif slot sayısı (`/slots` örneklemesi), arka plan
-token uzunlukları, bekleme süreleri, blok kimliği. Odak episoddan önce ve sonra arka plan kuyruğu boşaltılır.
-Odak episodlar **birbirine yük oluşturmaz** (aynı anda tek odak episod).
+**S1 arka plan yükü (Faz 2 sonrası, kapalı döngü):** 3 arka plan istemcisi (diğer 3 slot), önceden üretilmiş sabit istem
+havuzundan (`configs/bg_prompts.jsonl`, değişken uzunluk) **ardışık** istek gönderir: her istemci bir istek bitince sıradakini
+hemen gönderir, böylece odak episod boyunca sürekli 3 arka plan isteği uçuştadır (yük yoğunluğu episod uzunluğundan ve dolayısıyla
+E düzeyinden bağımsızdır; Faz 2 inceleme bulgusu M2). İstem/seed dizisi deterministiktir: `bg_seed = H(domain,"bg",task,rep)`,
+istemci c için `random.Random(f"{bg_seed}|client|{c}")` ile çekilir ve episoddan önce diske yazılır. Arka plan istekleri
+T=0.7 + dizi seed'i, `cache_prompt=false`. Odak episod, arka plan başladıktan sabit `lead_s=1.0` s sonra başlar. Kaydedilen: her odak
+LLM çağrısı sırasında aktif slot sayısı (`/slots` örneklemesi, S0'da da), arka plan token uzunlukları, blok kimliği.
+Odak episoddan sonra yeni arka plan isteği gönderilmez, uçuştakiler boşaltılır ve sunucu boşta beklenir.
+Gerçekleşen yükün zamanlaması duvar saatine bağlıdır ve S1 tedavisinin parçasıdır; S1 episodları bit düzeyinde yeniden oynatılamaz.
+Odak episodlar **birbirine yük oluşturmaz** (aynı anda tek odak episod). (Faz 2'de kalibre edilen Poisson modu yalnız kayıt içindir.)
+**Ön kayıtlı yük kontrolü:** gerçekleşen yük (yüklü çağrı payı, ortalama aktif slot) E düzeyine ve çağrı indeksine göre θ'nın yanında raporlanır.
 
 ### E1-v3 (sınırlı bileşik perturbasyon)
 - Uygun (eligible) araç denemesinde, durum değişiminden **önce** `p=0.10` geçici hata (`{"error":"transient","retryable":true}`), durum değişmez.
@@ -80,7 +86,7 @@ Odak episodlar **birbirine yük oluşturmaz** (aynı anda tek odak episod).
   ana deneyde n_probs bütün hücrelerde aynı değerde sabitlenir), (e) S1'de yükün gerçekten uygulandığının kanıtı (aktif slot dağılımı).
   "Üç aynı çıktı determinizm kanıtı değildir" — kalibrasyon raporu bunu açıkça söyler.
 
-## 6. Log şeması (JSONL, `schema_version: 1`)
+## 6. Log şeması (JSONL, `schema_version: 2`)
 Adım satırı: `run_id, schema_version, config_hash, git_sha, model{name,file_sha256,quant}, server{commit,flags_hash},
 domain, block, cell{D,S,E}, task_id, difficulty, rep, seeds{decode_call,env,bg}, step, llm_call_idx, prompt_sha256, prompt_tokens,
 completion{text, tokens, top_logprobs}, parse{ok, retries}, tool_call{name,args_canonical}, observation{text_sha256, fault, list_permuted},
@@ -88,6 +94,9 @@ serving{active_slots_samples, bg_inflight, queue_wait_ms}, virtual_time, wall_ms
 Episod özeti satırı (`type: "episode"`): `outcome, success, n_tool_attempts, n_llm_calls, total_tokens, faults_injected,
 action_sequence_canonical, verifier_details, wall_ms`.
 Arka plan istekleri ayrı dosyada (`bg.jsonl`): istem id, nominal/gerçek geliş, token sayıları, bekleme.
+v2 (Faz 2) ekleri: `serving.active_at_start` (istek gönderilmeden hemen önce işlenen slot sayısı), `serving.id_slot`, `serving.timings`;
+episod satırında `load` bloğu (S düzeyi, arka plan oranı, istek/hata sayısı, boşaltma ve boşta-bekleme süreleri, `/metrics` önce/sonra).
+`/slots` örneklemesi **S0 ve S1'de aynı şekilde** yapılır (ölçüm yükü iki düzeyde eşit).
 
 ## 7. Ölçütler ve analiz (dondurulacak)
 - **Birincil:** `V_c = mean_i 2·p_ic(1−p_ic)`; görev tahmincisi `2k(r−k)/(r(r−1))` (i.i.d. tekrar altında yansız; yeni metrik diye sunulmaz).

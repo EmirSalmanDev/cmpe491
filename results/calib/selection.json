@@ -1,0 +1,24 @@
+{
+ "rate_per_s": 0.05,
+ "candidates": [
+  {
+   "rate": 0.05,
+   "meets": true,
+   "frac": 1.0,
+   "ratio": 1.2641779133759832
+  },
+  {
+   "rate": 0.1,
+   "meets": true,
+   "frac": 1.0,
+   "ratio": 1.2426273323528372
+  },
+  {
+   "rate": 0.2,
+   "meets": true,
+   "frac": 1.0,
+   "ratio": 1.2564170305212423
+  }
+ ],
+ "note": "Aday sonuçları: 0.05: yüklü %100, süre ×1.26, 0.1: yüklü %100, süre ×1.24, 0.2: yüklü %100, süre ×1.26. Kısa kalibrasyon episodlarında yükü t=0'daki ilk üç arka plan isteği domine ediyor; daha uzun ana görevlerde düşük oranda boşluk oluşabilir — pilotta yeniden doğrulanır (Açık nokta 1)."
+}
