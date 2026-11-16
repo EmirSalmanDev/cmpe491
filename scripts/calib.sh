@@ -21,6 +21,9 @@ step "(b) prior request history, single call"
 step "(e) load: S0 reference + S1 at three rates"
 $C episodes --check load_s0 --cells D0S0E0 --reps 0 1 2
 for r in 0.05 0.1 0.2; do $C episodes --check "load_r$r" --cells D0S1E0 --reps 0 1 2 --rate "$r"; done
+step "(e') closed-loop S1 (protocol mode after review M2) + S0/E1 reference"
+$C episodes --check load_closed --cells D0S1E0 D0S1E1 --reps 0 1 2 --closed
+$C episodes --check load_s0_e1 --cells D0S0E1 --reps 0 1 2
 step "(a) --parallel 1 (idle)"
 scripts/serve.sh stop; PARALLEL=1 scripts/serve.sh start
 $C episodes --check parallel1 --cells D0S0E0 D1S0E1 --repeats 3
