@@ -1,6 +1,6 @@
 # PROGRESS.md — Canlı durum (Claude günceller; yeni oturum buradan devam eder)
 
-**Şu anki faz:** Faz 0 — başlamadı
+**Şu anki faz:** Faz 0 — DEVAM EDİYOR (branch `phase/0-bootstrap`)
 **Sıradaki prompt:** `PLAN.md Faz 0'ı yürüt.`
 **Açık engeller:** yok
 **Kullanıcıdan beklenen:** yok
@@ -8,7 +8,7 @@
 ## Faz durumu
 | Faz | Durum | Etiket | Not |
 |---|---|---|---|
-| 0 Bootstrap | TODO | env-v1 | |
+| 0 Bootstrap | IN PROGRESS | env-v1 | |
 | 1 Çekirdek | TODO | core-v1 | |
 | 2 Serving + kalibrasyon | TODO | serving-v1 | |
 | 3 Görevler | TODO | tasks-v1 | |
@@ -20,7 +20,18 @@
 | 9 Makale + v1.0 | TODO | v1.0 | |
 
 ## Aktif faz ayrıntısı
-(Claude: `## Phase N — IN PROGRESS` başlığı altında görev listesi, her biri için tek satır sonuç ve kanıt.)
+## Phase 0 — IN PROGRESS (started 2026-11-16)
+- [x] Repo hijyeni: `.gitignore`, CLAUDE.md/.claude zorla eklendi (global gitignore `**/CLAUDE.md`); docs/source'ta 3 PDF var.
+- [x] Donanım envanteri → ENVIRONMENT.md (M5, 4P+6E, 24 GB, macOS 27.0.1, MacBook Air fansız).
+- [x] uv + Py3.12 + pyproject; `make setup` + `make check` yeşil (6 test).
+- [x] llama.cpp `dd099a6` (b12413) submodule, Metal derlendi; `--help` → docs/llama-server-help.txt.
+- [ ] Model indirme (`scripts/fetch_models.sh`, ağ ~2–3 MB/s) + 3 aday probe (`scripts/model_probe.py`).
+- [x] `scripts/serve.sh` + `make server` yazıldı (sunucuyla doğrulanacak).
+- [ ] Duman testi `scripts/smoke_server.py` (yazıldı, koşulacak) → ENVIRONMENT.md §6.
+- [ ] İstem render + JSON kısıt kararı → DECISIONS.
+- [x] `agentvar/` iskeleti, Makefile, tests, pre-commit. [ ] push.
+- [x] lit-scout → docs/LITERATURE.md (14 kaynak: 7 tam metin, 6 özet, 1 erişilemedi — Durai vd. 403; elle indirilmeli).
+- [ ] Kapı + PROGRESS + merge + tag env-v1.
 
 ## Uzun koşular
 (blok, PID, başlama, ilerleme, son heartbeat)

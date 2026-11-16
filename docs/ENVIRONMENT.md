@@ -50,5 +50,18 @@ Gerekçeler (ayrıntı `docs/DECISIONS.md`):
 ## 5. Model
 (Faz 0 model seçimi sonrası doldurulur.)
 
-## 6. Duman testi sonuçları
-(`scripts/smoke_server.py` çıktısı sonrası doldurulur.)
+## 6. Duman testi sonuçları (`make server && make smoke`; ham çıktı `runs/smoke/qwen3-4b.json`)
+Model: Qwen3-4B-Instruct-2507 Q8_0, bayraklar §4, `flags_hash 956a2dc5124b6057a82db25aa10a7cb57e22bfff0babc8615bbc982fcd7bd4c7`. 2026-11-16: **12/12 PASS**.
+| Kontrol | Sonuç |
+|---|---|
+| `/health`, `/metrics` (Prometheus, `llamacpp:` önekli) | 200 |
+| `/slots` | 4 slot; alanlar yalnız `id, is_processing, n_ctx, speculative` (aktif slot sayımı için `is_processing` yeterli) |
+| `/apply-template` ×3 | aynı dize (sha256 `ec94db2e…`); ChatML biçimi, varsayılan sistem istemi eklemiyor |
+| Greedy ×3 aynı istem | birebir aynı metin; greedy'de seed değişimi metni değiştirmiyor |
+| D1 seed | aynı seed → aynı metin; seed 42–45 → 4 farklı metin |
+| `cache_prompt=false` | yinelenen istekte `timings.cache_n = 0` (önek yeniden kullanımı yok). Not: `generation_settings` bu alanı geri yansıtmıyor; kanıt `cache_n`. |
+| `n_probs=5` | `completion_probabilities[i].top_logprobs` 5 aday (`id, token, logprob, bytes`) |
+| `json_schema` kısıtı | D0 ve 5×D1'de geçerli JSON eylem |
+| `POST /slots/<id>?action=erase` | **501** — bu sürümde `--slot-save-path` gerektiriyor. `cache_prompt=false` + `--cache-ram 0` ile önceki KV kullanılmadığı (`cache_n=0`) için slot silme kullanılmıyor; Faz 2 kalibrasyonunda (b) "farklı önceki istek geçmişi" ile ayrıca test edilecek. |
+
+"Üç aynı çıktı determinizm kanıtı değildir" — bu yalnız işlevsellik testidir; determinizm Faz 1 sağlaması ve Faz 2 kalibrasyonunda ölçülür.
