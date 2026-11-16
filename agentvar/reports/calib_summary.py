@@ -172,7 +172,7 @@ def load_summary(check: str) -> dict[str, Any]:
         for x in smp:
             hist[x] += 1
     bg_rows = read_jsonl(CALIB / check / "bg.jsonl") if (CALIB / check / "bg.jsonl").exists() else []
-    waits = [r["queue_wait_ms"] for r in bg_rows]
+    waits = [r["queue_wait_ms"] for r in bg_rows if r["queue_wait_ms"] is not None]
     return {
         "n_episodes": len(eps),
         "n_focal_calls": n_calls,
@@ -189,6 +189,85 @@ def load_summary(check: str) -> dict[str, Any]:
         "drain_s_mean": st.mean(e["load"].get("drain_s", 0) for e in eps),
         "outcomes": _count(e["outcome"] for e in eps),
     }
+
+
+def closed_load_check(check: str = "load_closed") -> dict[str, Any]:
+    """Pre-registered closed-loop acceptance rule (DECISIONS 2026-11-17): overall / second-half loaded share,
+    mean active slots by E level, duration vs S0 at the same E."""
+    eps, steps = _load(check)
+    if not eps:
+        return {}
+    n_calls_ep = _count(s["run_id"] for s in steps)
+    by_e: dict[int, dict[str, list]] = defaultdict(lambda: {"loaded": [], "late": [], "mean": []})
+    for s in steps:
+        smp = s["serving"].get("active_slots_samples") or []
+        if not smp:
+            continue
+        e = s["cell"]["E"]
+        loaded = st.median(smp) >= 2
+        by_e[e]["loaded"].append(loaded)
+        by_e[e]["mean"].append(st.mean(smp))
+        if s["llm_call_idx"] >= n_calls_ep[s["run_id"]] / 2:
+            by_e[e]["late"].append(loaded)
+    s0 = {0: _load("load_s0")[0], 1: _load("load_s0_e1")[0]}
+    out: dict[str, Any] = {"by_E": {}}
+    all_loaded, all_late = [], []
+    for e, d in sorted(by_e.items()):
+        wall = [x["wall_ms"] for x in eps if x["cell"]["E"] == e]
+        ref = [x["wall_ms"] for x in s0[e]]
+        out["by_E"][f"E{e}"] = {
+            "n_calls": len(d["loaded"]),
+            "frac_loaded": sum(d["loaded"]) / len(d["loaded"]),
+            "frac_loaded_second_half": sum(d["late"]) / len(d["late"]) if d["late"] else None,
+            "mean_active_slots": st.mean(d["mean"]),
+            "wall_s_mean": st.mean(wall) / 1000,
+            "wall_ratio_vs_s0_same_E": (st.mean(wall) / st.mean(ref)) if ref else None,
+        }
+        all_loaded += d["loaded"]
+        all_late += d["late"]
+    be = out["by_E"]
+    out["frac_loaded_all"] = sum(all_loaded) / len(all_loaded)
+    out["frac_loaded_second_half_all"] = sum(all_late) / len(all_late) if all_late else None
+    out["mean_active_diff_E1_minus_E0"] = (
+        be["E1"]["mean_active_slots"] - be["E0"]["mean_active_slots"] if {"E0", "E1"} <= set(be) else None
+    )
+    ratios = [v["wall_ratio_vs_s0_same_E"] for v in be.values() if v["wall_ratio_vs_s0_same_E"] is not None]
+    out["criteria"] = {
+        "a_frac_loaded_ge_0.8": out["frac_loaded_all"] >= 0.8,
+        "b_second_half_ge_0.8": (out["frac_loaded_second_half_all"] or 0) >= 0.8,
+        "c_E_mean_active_diff_le_0.25": out["mean_active_diff_E1_minus_E0"] is not None
+        and abs(out["mean_active_diff_E1_minus_E0"]) <= 0.25,
+        "d_wall_ratio_le_2": bool(ratios) and max(ratios) <= 2.0,
+    }
+    out["accepted"] = all(out["criteria"].values())
+    bg = read_jsonl(CALIB / check / "bg.jsonl") if (CALIB / check / "bg.jsonl").exists() else []
+    out["n_bg_requests"] = len(bg)
+    out["n_bg_errors"] = sum(1 for r in bg if r["error"])
+    return out
+
+
+def chosen_token_logprobs(check: str = "load_s0") -> dict[str, Any]:
+    """Distribution of the chosen-token logprob over all generated tokens of D0 focal calls (review L6)."""
+    lps = [t[1] for s in _load(check)[1] for t in s["completion"]["top_logprobs"]]
+    if not lps:
+        return {}
+    lps.sort()
+    return {
+        "n_tokens": len(lps),
+        "median": st.median(lps),
+        "p05": lps[int(0.05 * len(lps))],
+        "min": lps[0],
+        "frac_gt_minus_0.01": sum(1 for x in lps if x > -0.01) / len(lps),
+    }
+
+
+def poisson_burst_share(check: str = "load_r0.05") -> dict[str, Any]:
+    """Share of background requests that were the t=0 burst (review L6)."""
+    p = CALIB / check / "bg.jsonl"
+    if not p.exists():
+        return {}
+    rows = read_jsonl(p)
+    return {"n_bg": len(rows), "n_at_t0": sum(1 for r in rows if r["nominal_s"] == 0)}
 
 
 def thermal(check: str = "repeats") -> dict[str, Any]:
@@ -236,7 +315,7 @@ def load_figure(summaries: dict[str, dict]) -> None:
 
 
 def main() -> None:
-    loads = {n: load_summary(n) for n in ("load_s0", "load_r0.05", "load_r0.1", "load_r0.2")}
+    loads = {n: load_summary(n) for n in ("load_s0", "load_r0.05", "load_r0.1", "load_r0.2", "load_closed")}
     s0_wall = (loads.get("load_s0") or {}).get("episode_wall_s_mean")
     for v in loads.values():
         if v and s0_wall:
@@ -252,10 +331,16 @@ def main() -> None:
         "a_replay_p1_vs_p4": replay_compare("replay_p1", "replay_p4"),
         "e_load": loads,
         "e_s1_vs_s0_d0_texts": [
-            {"rate": n, **row} for n in ("load_r0.05", "load_r0.1", "load_r0.2") for row in _s1_vs_s0(n)
+            {"rate": n, **row} for n in ("load_r0.05", "load_r0.1", "load_r0.2", "load_closed") for row in _s1_vs_s0(n)
         ],
         "thermal": thermal(),
-        "lp_drift_s1_vs_s0": {n: logprob_drift(n, "load_s0") for n in ("load_r0.05", "load_r0.1", "load_r0.2")},
+        "e_closed_loop": closed_load_check(),
+        "chosen_token_logprob_s0": chosen_token_logprobs(),
+        "poisson_burst": {n: poisson_burst_share(n) for n in ("load_r0.05", "load_r0.1", "load_r0.2")},
+        "lp_drift_s1_vs_s0": {
+            n: logprob_drift(n, ("load_s0", "load_s0_e1"))
+            for n in ("load_r0.05", "load_r0.1", "load_r0.2", "load_closed")
+        },
         "lp_drift_idle_repeats": repeat_drift(),
         "lp_drift_overlap_single": overlap_drift(),
     }
@@ -275,26 +360,26 @@ def _lp_diff(a: list, b: list) -> float:
     return d
 
 
-def logprob_drift(check: str, ref_check: str, ref_cell: str = "D0S0E0") -> dict[str, Any]:
-    """Numeric drift of focal-call logprobs vs. the reference check, for calls with identical prompts.
+def logprob_drift(check: str, ref_checks: tuple[str, ...]) -> dict[str, Any]:
+    """Numeric drift of D0 focal-call logprobs at S1 vs the S0 run with the same (task, D, E, rep, call index),
+    restricted to calls whose prompts are identical (prompt_sha256). First run of each key is used."""
 
-    Matches calls by (task, rep, llm_call_idx) and requires equal prompt_sha256; takes the first run of each.
-    """
-
-    def calls(chk: str, cell: str | None) -> dict[tuple, dict]:
+    def calls(chks: tuple[str, ...]) -> dict[tuple, dict]:
         out: dict[tuple, dict] = {}
-        for srow in _load(chk)[1]:
-            if cell is not None and _cell(srow) != cell:
-                continue
-            key = (srow["task_id"], srow["rep"], srow["llm_call_idx"])
-            if key not in out or srow["block"] < out[key]["block"]:
-                out[key] = srow
+        for chk in chks:
+            for srow in _load(chk)[1]:
+                c = srow["cell"]
+                if c["D"] != 0:
+                    continue
+                key = (srow["task_id"], c["E"], srow["rep"], srow["llm_call_idx"])
+                if key not in out or srow["block"] < out[key]["block"]:
+                    out[key] = srow
         return out
 
-    a, b = calls(check, None), calls(ref_check, ref_cell)
+    a, b = calls((check,)), calls(ref_checks)
     diffs = []
     for k in sorted(set(a) & set(b)):
-        if a[k]["prompt_sha256"] != b[k]["prompt_sha256"] or _cell(a[k])[0:2] != "D0":
+        if a[k]["prompt_sha256"] != b[k]["prompt_sha256"]:
             continue
         diffs.append(_lp_diff(a[k]["completion"]["top_logprobs"], b[k]["completion"]["top_logprobs"]))
     return {
@@ -336,15 +421,16 @@ def overlap_drift() -> dict[str, Any]:
 def _s1_vs_s0(check: str) -> list[dict[str, Any]]:
     """Calibration-domain observation only: D0 focal texts at S1 vs S0 for the same (task, rep)."""
     s1 = _signatures(*_load(check))
-    s0 = _signatures(*_load("load_s0"))
+    s0 = {**_signatures(*_load("load_s0")), **_signatures(*_load("load_s0_e1"))}
     rows = []
-    for (task, _cell, rep), sigs in sorted(s1.items()):
-        ref = s0.get((task, "D0S0E0", rep))
+    for (task, cell, rep), sigs in sorted(s1.items()):
+        ref = s0.get((task, cell.replace("S1", "S0"), rep))
         if not ref:
             continue
         rows.append(
             {
                 "task": task,
+                "cell": cell,
                 "rep": rep,
                 "texts_identical": sigs[0]["texts"] == ref[0]["texts"],
                 "actions_identical": sigs[0]["actions"] == ref[0]["actions"],

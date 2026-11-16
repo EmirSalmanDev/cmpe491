@@ -25,6 +25,9 @@ def table(rows: list[dict], cols: list[str]) -> str:
     return "\n".join(out)
 
 
+CL: dict = {}
+
+
 def main() -> None:
     rep = S["c_repeats"]
     npb = S["d_nprobs_single"]
@@ -35,6 +38,21 @@ def main() -> None:
     loads = S["e_load"]
     s1s0 = S["e_s1_vs_s0_d0_texts"]
     drift = S["lp_drift_s1_vs_s0"]
+    global CL
+    CL = S.get("e_closed_loop") or {}
+    ctl = S.get("chosen_token_logprob_s0") or {}
+    cl_rows = [
+        {
+            "E": k,
+            "odak çağrı": v["n_calls"],
+            "yüklü pay": pct(v["frac_loaded"]),
+            "ikinci yarı yüklü pay": pct(v["frac_loaded_second_half"]),
+            "ort. aktif slot": f(v["mean_active_slots"], 2),
+            "ort. episod s": f(v["wall_s_mean"], 1),
+            "aynı E'de S0'a oran": f(v["wall_ratio_vs_s0_same_E"], 2),
+        }
+        for k, v in (CL.get("by_E") or {}).items()
+    ]
     idle = S["lp_drift_idle_repeats"]
     ovd = S["lp_drift_overlap_single"]
     n_s1s0 = len(s1s0)
@@ -107,9 +125,11 @@ slot silme (bu sürümde 501) gerekmiyor.
 - Episod düzeyi (`--parallel 1`, ×3) ile `repeats` (`--parallel 4`, ×10):
 {table(par, ["task", "cell", "n_a", "n_b", "texts_identical", "actions_identical"])}
 
-Slot sayısı ayarı boşta çıktıyı değiştirmedi; dolayısıyla S0/S1 farkı "ayar farkı" ile karışmıyor (her iki düzey `--parallel 4`).
+Slot sayısı ayarı boşta çıktıyı değiştirmedi. (Not: S0/S1'in ayar farkıyla karışmaması bu teste değil, iki düzeyin birebir aynı
+sunucu komutunu kullanmasına dayanır — `runs/calib/*/server_cmd.txt` aynı; bu test yalnız `--parallel` ayarının boşta etkisiz olduğunu gösterir.)
 
-## (e) S1 yükünün gerçekten uygulandığının kanıtı ve oran seçimi
+## (e) S1 yükünün gerçekten uygulandığının kanıtı
+### (e1) İlk tasarım: Poisson modu (artık protokol modu değil)
 `/slots` her odak çağrı boyunca 100 ms aralıkla örneklendi (S0'da da). Bir çağrı "yüklü" ⇔ örneklerin medyanı ≥2 işlenen slot
 (odak dahil; ölçüt veriden önce `docs/DECISIONS.md`'ye yazıldı).
 
@@ -118,12 +138,23 @@ Slot sayısı ayarı boşta çıktıyı değiştirmedi; dolayısıyla S0/S1 fark
 S0'da ≥2 aktif slot görülen çağrı payı: {pct(loads["load_s0"]["frac_calls_any_gt1"])} (beklenen 0).
 Şekil: `docs/figs/calib_load.png` (çağrı sırasında aktif slot dağılımı).
 
-**Seçim (önceden yazılmış kural):** ölçütü sağlayan en düşük oran → **{SEL["rate_per_s"]} istek/s/istemci**.
-{SEL["note"]}
+Önceden yazılmış kural en düşük oranı ({SEL["rate_per_s"]}/s/istemci) seçti; ancak **seçim bilgi taşımıyor** (metodoloji incelemesi M1):
+0.05 koşusunda {S["poisson_burst"]["load_r0.05"]["n_at_t0"]}/{S["poisson_burst"]["load_r0.05"]["n_bg"]} arka plan isteği t=0 patlamasıydı; kısa
+episodlar bütünüyle bu patlamanın içinde kaldı. Ayrıca Poisson yükü episod boyunca seyrelir, daha uzun E1 episodları daha az yük alır (M2).
+Bu yüzden S1 **kapalı döngüye** çevrildi (DECISIONS 2026-11-17); Poisson sonuçları yalnız kayıt içindir.
+
+### (e2) Protokol modu: kapalı döngü (3 arka plan isteği sürekli uçuşta)
+Kabul kuralı ölçümden önce yazılıp commit'lendi (DECISIONS 2026-11-17). Sonuç ({"KABUL" if CL.get("accepted") else "RED"}):
+
+{table(cl_rows, list(cl_rows[0].keys()) if cl_rows else [])}
+
+Tüm çağrılarda yüklü pay {pct(CL.get("frac_loaded_all"))}, episodun ikinci yarısında {pct(CL.get("frac_loaded_second_half_all"))};
+E1−E0 ortalama aktif slot farkı {f(CL.get("mean_active_diff_E1_minus_E0"), 2)}; arka plan istek/hata {CL.get("n_bg_requests")}/{CL.get("n_bg_errors")}.
+Ölçütler: {CL.get("criteria")}. Sınırlılık: yalnız 2 kısa örnek görev; Faz 4 pilotunda uzun/zor görevlerle aynı kural yeniden uygulanır.
 
 ## Mekanizma: yük sayısal olarak etkiliyor mu? (keşifsel kalibrasyon gözlemi)
-- **Metin düzeyi:** D0'da S1 odak episodları S0 karşılıklarıyla aynı metni üretti: {n_s1s0_same}/{n_s1s0} episod
-  (3 oran × 2 görev × 3 rep). Kasıtlı prefill çakışması testinde (odak decode'u sırasında 3 uzun arka plan prefill'i)
+- **Metin düzeyi:** D0'da S1 odak episodları aynı E düzeyindeki S0 karşılıklarıyla aynı metni üretti: {n_s1s0_same}/{n_s1s0} episod
+  (Poisson 3 oran × 2 görev × 3 rep + kapalı döngü E0/E1 × 2 görev × 3 rep). Kasıtlı prefill çakışması testinde (odak decode'u sırasında 3 uzun arka plan prefill'i)
   metin aynı: t=0 {ov["identical_D0_ov_t0_vs_none"]}/{ov["n_prompts"]}, kademeli {ov["identical_D0_ov_stagger_vs_none"]}/{ov["n_prompts"]}.
 - **Logprob düzeyi:** yük altında logprob'lar **değişiyor**:
 
@@ -132,8 +163,9 @@ S0'da ≥2 aktif slot görülen çağrı payı: {pct(loads["load_s0"]["frac_call
   Prefill çakışması testinde (ilk 3 token): t=0 {ovd["ov_t0"]["n_nonzero"]}/{ovd["ov_t0"]["n"]} çağrıda fark (maks |Δ| {f(ovd["ov_t0"]["max_abs_diff"], 4)}),
   kademeli {ovd["ov_stagger"]["n_nonzero"]}/{ovd["ov_stagger"]["n"]}, boşta tekrar {ovd["idle_repeat"]["n_nonzero"]}/{ovd["idle_repeat"]["n"]}.
 - **Yorum (dar):** bu sürüm/donanımda sunucu **batch-invariant değil**: eşzamanlı yük, aynı istemin logprob'larını sayısal olarak
-  kaydırıyor; boşta ise kayma yok. İki kolay örnek görevde model çok emin olduğu için (seçilen tokenların logprob'u ≈0) bu kayma
-  argmax'ı değiştirmedi. Greedy altında S'nin eylem düzeyinde etkisi, büyük olasılıkla ilk iki aday arasındaki marjın küçük olduğu
+  kaydırıyor; boşta ise kayma yok. İki kolay örnek görevde model çok emin: S0 D0 odak çağrılarında seçilen tokenların logprob medyanı
+  {f(ctl.get("median"), 5)}, %5'lik dilim {f(ctl.get("p05"), 3)}, en düşük {f(ctl.get("min"), 3)} ({ctl.get("n_tokens")} token; > −0.01 olanların payı
+  {pct(ctl.get("frac_gt_minus_0.01"))}); bu kayma argmax'ı değiştirmedi. Greedy altında S'nin eylem düzeyinde etkisi, büyük olasılıkla ilk iki aday arasındaki marjın küçük olduğu
   karar noktalarının sıklığına bağlı olacaktır (RQ3 "ayrışma tokeninde logprob farkı" bunu ölçer). Bu bir **hipotezdir**; ana görevlerdeki
   durum pilot (Faz 4) ve ana deneyde ölçülür. S etkisinin sıfır çıkması da protokol §8'e göre raporlanacak geçerli bir sonuçtur.
 
@@ -142,11 +174,19 @@ S0'da ≥2 aktif slot görülen çağrı payı: {pct(loads["load_s0"]["frac_call
 {f(th["tok_s_last_decile_mean"], 1)} tok/s (min {f(th["tok_s_min"], 1)}, maks {f(th["tok_s_max"], 1)}). Şekil `docs/figs/calib_thermal.png`.
 Hız dalgalanması boşta metni değiştirmedi (bkz. (c)); uzun koşularda izlenmeye devam edilir.
 
+## Sınırlılıklar ve kayıt notları
+- S1'de odak istek farklı slotlara düşebilir (`serving.id_slot` loglanır); bu S tedavisinin parçasıdır, ayrı bir karıştırıcı değildir.
+- S1 gerçekleşen yükü duvar saatine bağlıdır; S1 episodları bit düzeyinde yeniden oynatılamaz (nominal dizi seed'li, gerçekleşen yük loglu).
+- `runs/calib/overlap_crashed_attempt1/`: overlap kontrolünün ilk denemesi kod hatasıyla (eksik import) 1 satırda çöktü; silinmedi,
+  analize alınmadı, kontrol baştan koşuldu (`runs/calib/overlap/`).
+- Kalibrasyon koşuları kirli git ağacıyla loglandı (`git_sha` sonu `-dirty`); pilot/main için temiz ağaç artık zorunlu.
+
 ## Açık noktalar (sonraki fazlar)
-1. Kalibrasyon yalnız 2 kolay/orta örnek görevle yapıldı; episodlar kısa. Yük ölçütü ana görevlerde pilotta (Faz 4) yeniden doğrulanır
-   (≥%80 yüklü çağrı); sağlanmazsa oran önceden belirlenen sırayla (0.1 → 0.2) yükseltilir ve DECISIONS'a yazılır.
-2. `n_probs` + `json_schema` birlikteyken dönen top-k olasılıkların grammar öncesi mi sonrası mı olduğu doğrulanmadı (adaylarda grammar
-   dışı tokenlar görülüyor → büyük olasılıkla öncesi). RQ3 logprob farkı yorumunda belirtilecek.
+1. Kalibrasyon yalnız 2 kolay/orta örnek görevle yapıldı; episodlar kısa. Kapalı döngü kabul kuralı pilotta (Faz 4) ana görevlerle,
+   özellikle uzun/zor görevler ve episodun ikinci yarısı için yeniden uygulanır; sağlanmazsa durulur ve kullanıcıya bildirilir.
+2. `n_probs` + `json_schema` birlikteyken dönen top-k olasılıklar büyük olasılıkla **grammar öncesi** dağılımdır: greedy (D0) altında
+   seçilen tokenın logprob'u {f(ctl.get("min"), 2)}'e kadar iniyor (grammar'ın zorladığı token) ve adaylarda grammar dışı tokenlar görülüyor.
+   Kaynak kodda doğrulanmadı. RQ3 "ayrışma tokeninde ilk iki aday logprob farkı" bu dağılım üzerinden tanımlanacak ve bu not raporda belirtilecek.
 3. Tekil çağrı kontrolleri {npb["n_prompts"]} istemle sınırlı.
 """
     (ROOT / "docs" / "CALIBRATION.md").write_text(doc, encoding="utf-8")
