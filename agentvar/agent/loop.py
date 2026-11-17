@@ -118,8 +118,8 @@ def run_agent(
         return res
 
     while True:
-        if res.n_tool_attempts >= MAX_TOOL_ATTEMPTS:
-            return finish("fail_budget", "tool_attempts")
+        # After the 12th tool attempt the agent still gets LLM calls to say "finish" (finish is not a tool
+        # attempt); any further tool call is not executed and ends the episode with fail_budget (DECISIONS Phase 3).
         if res.n_llm_calls >= MAX_LLM_CALLS:
             return finish("fail_budget", "llm_calls")
         call_idx = res.n_llm_calls
@@ -181,6 +181,10 @@ def run_agent(
         row["parse"] = {"ok": True, "retries": step_retries, "error": None}
         step_retries = 0
         row["tool_call"] = {"name": call.tool, "args_canonical": canonical_json(call.args)}
+        if call.tool != "finish" and res.n_tool_attempts >= MAX_TOOL_ATTEMPTS:
+            row["virtual_time"] = virtual_time()
+            log_step(row)
+            return finish("fail_budget", "tool_attempts")
         if call.tool == "finish":
             row["virtual_time"] = virtual_time()
             log_step(row)

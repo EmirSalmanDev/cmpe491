@@ -1,7 +1,7 @@
 # PROGRESS.md — Canlı durum (Claude günceller; yeni oturum buradan devam eder)
 
-**Şu anki faz:** Faz 2 DONE → sıradaki Faz 3
-**Sıradaki prompt:** `PLAN.md Faz 3'ü yürüt.`
+**Şu anki faz:** Faz 3 DONE → sıradaki Faz 4
+**Sıradaki prompt:** `PLAN.md Faz 4'ü yürüt.` (birkaç saatlik koşu; Mac prizde)
 **Açık engeller:** yok
 **Kullanıcıdan beklenen:** (isteğe bağlı) Durai vd. 2026 PDF'ini tarayıcıdan indirip `docs/source/`'a koymak (otomatik erişim 403).
 
@@ -11,7 +11,7 @@
 | 0 Bootstrap | DONE | env-v1 | Qwen3-4B Q8_0, llama.cpp b12413 |
 | 1 Çekirdek | DONE | core-v1 | sanity birebir aynı |
 | 2 Serving + kalibrasyon | DONE | serving-v1 | S1 kapalı döngü, reviewer OK |
-| 3 Görevler | TODO | tasks-v1 | |
+| 3 Görevler | DONE | tasks-v1 | 24+4 görev, audit PASS |
 | 4 Pilot | TODO | tasks-v2? | |
 | 5 Dondurma 🧑 | TODO | protocol-v3, analysis-v1 | |
 | 6 Ana deney ⏳ | TODO | data-main-v1 | |
@@ -20,6 +20,15 @@
 | 9 Makale + v1.0 | TODO | v1.0 | |
 
 ## Aktif faz ayrıntısı
+## Phase 3 — DONE (2026-11-17, tag tasks-v1)
+- [x] Katalog `docs/TASKS.md` (24 ana + 4 pilot) → katalog denetimi (`docs/reviews/tasks_catalog_audit.md`: 3 kritik, 9 orta) → revize (oracle = geçici olmayan denemeler ≤10; i03/i06/c05/c06/pilotlar değişti).
+- [x] 3 paralel env-task-author: `tasks/{files,inventory,calendar,pilot}/` + `tests/test_tasks_{files,inventory,calendar}.py`; `tests/test_task_catalog.py` (sayılar 8/8/8, katalog-oracle eşleşmesi, İngilizce talimat, deterministik durum). Paylaşılan E0 testi kasıtlı alan hatalarına izin verecek şekilde düzeltildi.
+- [x] Bağımsız denetim (`docs/reviews/tasks_audit.md`): 2 orta (i06 gizli sabit + bütçe; pilot_mixed_summary sıralama belirsizliği) + düşükler → düzeltildi.
+- [x] Model dumanı D0·S0·E0 ×1 (calib, `runs/calib/tasks_smoke*`): 28 görevde 18 success / 9 fail_verifier / 1 fail_budget (i06; düzeltme sonrası success); 175 çağrıda 0 parse hatası, hepsi eos, maks istem 2011 token. Başarı oranı burada karar değil.
+- [x] Döngü düzeltmesi: 12 deneme dolduktan sonra `finish` hakkı (i06 doğru son durumda fail_budget alıyordu).
+- [x] Denetçi yeniden kontrol: `AUDIT: PASS` (docs/reviews/tasks_audit.md). Kapı: `make check` → 706 passed.
+- Faz 4 notları: bazı zor görevlerin en kısa yolu kısa (c06: 3) → zorluk kalibrasyonunda bak; c08 ve pilot_mixed_summary model hataları gerçek.
+
 ## Phase 2 — DONE (2026-11-17, tag serving-v1)
 - [x] `configs/bg_prompts.jsonl` 240 istem (`scripts/gen_bg_prompts.py`, sha `18150396…`).
 - [x] `serving/load.py` (3 istemci; **protokol modu kapalı döngü**, Poisson yalnız kalibrasyon kaydı), `serving/telemetry.py` (/slots 100 ms, S0+S1 eşit), `runner/episode.py` S1 (EpisodeRunner), log schema v2.

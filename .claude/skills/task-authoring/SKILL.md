@@ -35,7 +35,7 @@ If list orderings change which IDs the oracle must touch, write the oracle as a 
 ## Rules
 - Instruction in English, unambiguous, no hints about tool names unless natural. No reliance on list order unless the task is about order.
 - Verifier checks final state relative to initial state: goal predicates + "nothing else changed" (diff whitelist). Accept every correct path.
-- Oracle ≤10 successful calls. Budget is 12 attempts; E1-v3 may add ≤2 faulted attempts.
+- Oracle ≤10 non-transient attempts (successful calls + deliberate domain errors such as no_slot / insufficient_stock). Budget is 12 attempts; E1-v3 may add ≤2 faulted attempts. A plausible model path (e.g. read-before-write) must also fit in ≤10.
 - Hard tasks need structure: conditional branch on looked-up data, multi-entity aggregation, or recovery from a tool error message.
 - Distinctness: different goal structure, not renamed entities. Keep a one-line "structure" tag in `docs/TASKS.md` (e.g. `filter→bulk-update→aggregate-write`).
 - Difficulty is tuned in Phase 4 via instruction/initial state, never by loosening the verifier.

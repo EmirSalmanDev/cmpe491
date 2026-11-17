@@ -66,7 +66,9 @@ Odak episodlar **birbirine yük oluşturmaz** (aynı anda tek odak episod). (Faz
   bunlar ayrı **LLM çağrısı bütçesinde** (≤ 30) ve token bütçesinde sayılır. Adım başına ≤256 çıktı tokeni.
 - Sabit sistem istemi, araç tanımları sabit sırada, argümanlar kanonik JSON. Düşünme modu olan modelde mod kapalı.
 - İstem render: sohbet şablonu sabit (server `/apply-template` ya da yerel jinja; Phase 0 kararı), her istemin sha256'sı loglanır.
-- Episod sonucu (`outcome`): `success | fail_verifier | fail_budget | fail_parse | infra_error`. `infra_error` aynı seed ile yeniden koşulur, her iki kayıt tutulur.
+- Episod sonucu (`outcome`): `success | fail_verifier | fail_budget | fail_parse | infra_error`.
+  12 araç denemesi dolduktan sonra model yine `finish` diyebilir (finish deneme sayılmaz); başka bir araç çağrısı yürütülmez ve
+  `fail_budget` verir. Bu noktadan sonra ayrıştırılamayan çıktılar `fail_parse` ile bitebilir (yalnız başarısızlık etiketi değişir, başarı değil). `infra_error` aynı seed ile yeniden koşulur, her iki kayıt tutulur.
 
 ## 4. Görevler
 - **24 ana görev** (dosya, envanter, takvim; 8 kolay 2–3 adım, 8 orta 4–6, 8 zor 7–10 dallanma/hata kurtarma) + **4 ayrı pilot görevi**.

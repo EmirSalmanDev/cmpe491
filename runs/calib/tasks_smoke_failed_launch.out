@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/emir/Desktop/4.Sınıf PC/bitirme/Bitirme/agentvar/runner/calib.py", line 182, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/Users/emir/Desktop/4.Sınıf PC/bitirme/Bitirme/agentvar/runner/calib.py", line 178, in main
+    return cmd_episodes(a) if a.cmd == "episodes" else cmd_single(a)
+           ^^^^^^^^^^^^^^^
+  File "/Users/emir/Desktop/4.Sınıf PC/bitirme/Bitirme/agentvar/runner/calib.py", line 62, in cmd_episodes
+    ep = runner.run(tasks[task_id], cell, rep, domain="calib", block=repeat)
+                    ~~~~~^^^^^^^^^
+KeyError: 'c01 c02 c03 c04 c05 c06 c07 c08 f01 f02 f03 f04 f05 f06 f07 f08 i01 i02 i03 i04 i05 i06 i07 i08 pilot_cal_trim pilot_files_bak pilot_inv_except pilot_mixed_summary'
