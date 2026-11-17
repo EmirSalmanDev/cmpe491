@@ -65,3 +65,24 @@ def test_cli_end_to_end_tiny(tmp_path):
     pf.write_text(json.dumps({"source": "pilot-test", "p": list(np.linspace(0.1, 0.9, 24))}))
     payload2 = cal.main(["--p-file", str(pf), "--n-sim", "2", "--n-boot", "10", "--out", str(tmp_path / "s2")])
     assert "pilot-test" in payload2["label"] and "PLACEHOLDER" not in payload2["label"]
+
+
+def test_inert_scenario_exact_and_rule():
+    b = np.linspace(0.1, 0.9, 24)
+    assert true_theta(cal.inert_cells(b, 0.0)) == 0.0
+    x = cal.simulate_inert(b, 6, 0.0, 1)
+    assert (x[:, 1] == x[:, 0]).all() and (x[:, 3] == x[:, 2]).all()  # S1 == S0 at every rep
+    res = cal.run_inert(b, 6, "inert", 0.0, 20)
+    u = 1 - 0.05 ** (1 / 72)
+    assert res["A"]["p_degenerate"] == 1.0 and res["A"]["p_precise_d0.10"] == 0.0
+    assert res["A_S"]["p_s_bound_used"] == 1.0 and res["A_S"]["coverage"] == 1.0
+    assert res["A_S"]["median_width"] == pytest.approx(4 * u)
+    assert res["A_S"]["p_precise_d0.10"] == 1.0
+
+
+def test_inert_flip_marginals():
+    b = np.array([0.3, 0.7])
+    p = cal.inert_cells(b, 0.1)
+    np.testing.assert_allclose(p[:, 0], [0.0, 1.0])
+    np.testing.assert_allclose(p[:, 1], [0.1, 0.9])
+    np.testing.assert_allclose(p[:, 3], [0.3 * 0.9 + 0.7 * 0.1, 0.7 * 0.9 + 0.3 * 0.1])

@@ -61,7 +61,7 @@ Odak episodlar **birbirine yük oluşturmaz** (aynı anda tek odak episod). (Faz
 
 ## 3. Ajan döngüsü
 - Kendi döngümüz (~200–300 satır). Her LLM çağrısı tek JSON eylem üretir: `{"tool": "<name>", "args": {...}}` veya `{"tool":"finish","args":{}}`.
-- JSON, sabit bir GBNF grammar / json_schema ile kısıtlanabilir `[PHASE 0 kararı]`; seçilen kısıt bütün hücrelerde aynıdır ve loglanır.
+- JSON, sabit bir json_schema (`{"tool": enum[araçlar+finish], "args": object}`) ile kısıtlanır (Faz 0 kararı); kısıt bütün hücrelerde aynıdır ve şema hash'i loglanır.
 - Bütçe: **12 araç çağrısı denemesi** (hatalı dönenler dahil). JSON ayrıştırma hatasında aynı adım için ≤2 yeniden üretim;
   bunlar ayrı **LLM çağrısı bütçesinde** (≤ 30) ve token bütçesinde sayılır. Adım başına ≤256 çıktı tokeni.
 - Sabit sistem istemi, araç tanımları sabit sırada, argümanlar kanonik JSON. Düşünme modu olan modelde mod kapalı.
@@ -109,7 +109,7 @@ episod satırında `load` bloğu (S düzeyi, arka plan oranı, istek/hata sayıs
   eylem–sonuç kategorileri: {aynı yol & ikisi başarılı, farklı yol & ikisi başarılı, ikisi başarısız (aynı/farklı yol), uyuşmaz sonuç}.
   4 koşunun 6 çifti 6 bağımsız gözlem değildir.
 - **Önceden belirlenmiş kontrast ailesi (≤6):** theta (birincil); S|D0,E0; E|D0,S0; D|S0,E0; S×D | E0; theta_distance. Holm (birincil hariç).
-- **Çıkarım hedefi:** sabit 24 görevlik panel. Birincil aralık yöntemi `[PILOT ile seçilecek]`, adaylar:
+- **Çıkarım hedefi:** sabit 24 görevlik panel. Birincil aralık yöntemi **A** (Faz 4 bilinen-p simülasyonu ile seçildi: r=6'da tüm senaryolarda kapsam ≥0.93 olan ve en bilgilendirici yöntem; `docs/PILOT.md` §5), adaylar:
   (A) tekrar bloklarını ayrık çiftlere bölüp çift başına theta (r=4 → 2 çift; seyrek olayda kırılgan),
   (B) bağımsız Bernoulli altında görev×hücre p'leri için eşzamanlı Clopper–Pearson sınırları → V ve theta'ya muhafazakâr taşıma,
   (C) tekrar içi bootstrap (görevler sabit, tekrarlar görev×hücre içinde yeniden örneklenir).
@@ -118,7 +118,7 @@ episod satırında `load` bloğu (S düzeyi, arka plan oranı, istek/hata sayıs
 - Sıfır ayrışma gözlendiğinde sıfır genişlikli bootstrap aralığından "etki yok" çıkarılmaz; üst sınır (ör. "kural-3") verilir.
 
 ## 8. Önem eşiği ve sonuç sınıflandırması
-- Pratik önem eşiği `delta` ana deneyden önce gerekçelendirilir (aday: 0.10 mutlak uyuşmazlık olasılığı) ve dondurulur; sonuca bakarak seçilmez.
+- Pratik önem eşiği **`delta = 0.10`** (mutlak uyuşmazlık olasılığı farkı; gerekçe `docs/PREREGISTRATION.md` §6) ana deneyden önce donduruldu; sonuca bakarak değiştirilmez.
 | Sınıf | Koşul | İzin verilen iddia |
 |---|---|---|
 | Bilgilendirici etki | Aralık 0'ı dışlar ve etki/görev örnekleri/sonuç ilişkisi açıklanabilir | Dar kapsamlı yeni ampirik bilgi |
@@ -131,7 +131,7 @@ episod satırında `load` bloğu (S düzeyi, arka plan oranı, istek/hata sayıs
 | Kalibrasyon | değişken | ~50–100 | calib |
 | Pilot (ayrı görevler) | 4 görev × 8 hücre × 3 tekrar | 96 | pilot |
 | Zorluk kalibrasyonu (ana görevler) | 24 × {D0S0E0, D1S0E1} × 2 | 96 | pilot (analize girmez) |
-| **Ana C1** | 24 × 8 × r=4 (`[PILOT]` r=6 → 1152) | **768** | main |
+| **Ana C1** | 24 × 8 × **r=6** (Faz 4 pilot/simülasyon sonrası; `docs/PILOT.md`) | **1152** | main |
 | Sabit-seed tanı (ops.) | 6 görev × 2 yük × 6 tekrar, D1/E0, aynı decode seed | 72 | diag |
 | C2 (ops., keşifsel) | `[C2 fazında]` | — | c2 |
 r, ana deney başlamadan önce sabitlenir. **Pozitif sonuç bulana kadar tekrar artırmak yasaktır.**
