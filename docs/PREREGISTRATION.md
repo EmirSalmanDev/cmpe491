@@ -166,7 +166,7 @@ uninformative result.
 - **Integrity** (`make check-integrity BLOCK=main`): every unit present exactly once; seeds equal to the `H(...)`
   recomputation; model/server/config/domain constants uniform; every episode logged from a clean git tree. The git
   commit may change between sessions of the multi-night main block (e.g. progress notes), but the analysis accepts the
-  block only if all recorded commits have identical code and configuration (`agentvar/`, `configs/`, `scripts/`,
+  block only if all recorded commits have identical code and configuration (`agentvar/`, `configs/`, `scripts/`, the llama.cpp submodule,
   `pyproject.toml`, `uv.lock`); otherwise it fails.
 
 ## 9. Exclusions, infrastructure errors, missing data

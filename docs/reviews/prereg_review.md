@@ -75,3 +75,26 @@ Scope: `docs/PREREGISTRATION.md`, `docs/PROTOCOL.md`, `docs/PILOT.md`, `docs/DEC
 - (g) Must change before freezing: H1 (decision rule, code, tests, power sentence), M1 (procedural or integrity rule), and, recommended, M2-M4. Each touches frozen files (`PREREGISTRATION.md`, `agentvar/analysis/confirmatory/`).
 
 VERDICT: BLOCK
+
+## Re-review after fix commit `be411b2` (2026-11-17)
+
+`uv run pytest -q`: 792 passed.
+
+- **H1 — resolved.**
+  - `contrasts.py` adds `S_BRACKETS`, `unit_s_diff`, `s_discordance_counts`, `cp_upper`, `s_discordance` and `apply_s_discordance`. These are wired in `run.py` for theta, S_D0E0, SxD_E0 and theta_distance.
+  - The bound is valid: a non-discordant block gives a bracket difference of exactly 0, each bracket lies in [−1, 1], so |contrast| ≤ c·U. For k = 0 it uses the exact product bound; for k > 0, the one-sided CP bound.
+  - The bound replaces only the degenerate branch. The zero-event branch is kept, which is conservative and disclosed in `PREREGISTRATION.md` §6.2 item 4.
+  - Re-running my synthetic inert-load case now gives [−0.0815, 0.0815] → *precise bound*. The non-monotonicity is gone: zero flips → ±0.082, one flip → method A [−0.046, 0.074]; both are precise.
+  - The inert-load simulation (`results/pilot/sim_intervals.md:134-152`) gives A_S coverage 1.000 / 0.997 / 0.954 for inert / f=0.01 / f=0.05 at r = 6. The power text in §6 is corrected.
+  - p stays NaN in the bound branch, so the contrast is never Holm-rejected. This is covered by §6.2 item 5.
+- **M1 — resolved.**
+  - `load.py` (`check_git_shas`) still fails on any `-dirty` sha. It accepts several shas only if `git diff --quiet` over agentvar/configs/scripts/pyproject/uv.lock passes for every pair. Prereg §8 describes this.
+  - Residual low: the llama.cpp submodule pointer is not in `CODE_PATHS`. `server.commit` and `flags_hash` uniformity cover it indirectly.
+- **M2 — resolved.** §6 "Simulation limits" and §6.0 state V(D0S0E0) = 0 by design, plus the CRN / inert-load equality.
+- **M3 — resolved.** `.point` is now the pair estimate and `.point_allpairs` is reported alongside it; Table 2 shows both.
+- **M4 — resolved.** `load.accept.*` (scope D0, |E1−E0|, S0 control = 0) and `claims.S_restricted` are in `results/pilot_analysis/numbers.json`, and §8 states the consequence.
+- **Lows — resolved or accepted.** The delta wording is fixed. Server restarts are logged and the flags hash is checked. `make reproduce` stays deferred to Phase 9, which is acceptable for the freeze.
+
+No remaining issue would invalidate the main contrast or a claim.
+
+VERDICT: OK

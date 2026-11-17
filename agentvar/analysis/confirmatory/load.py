@@ -42,7 +42,7 @@ CELLS8: tuple[str, ...] = (
     "D1S1E1",
 )
 UNIFORM_FIELDS = ("config_hash", "model", "server")
-CODE_PATHS = ("agentvar", "configs", "scripts", "pyproject.toml", "uv.lock")
+CODE_PATHS = ("agentvar", "configs", "scripts", "pyproject.toml", "uv.lock", "third_party/llama.cpp")
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
