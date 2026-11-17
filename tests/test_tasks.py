@@ -130,8 +130,13 @@ def test_oracle_passes_e0(task: Task):
     out = _run(task, perturb=False)
     ok, details = task.verify(out["final_state"], task.initial_state())
     assert out["finished"] and ok, details
+    # Oracle length = non-transient attempts (successful + deliberate domain errors) <= 10 (TASKS.md, audit C1).
+    # In E0 there are no transient faults, so n_attempts counts exactly those.
     assert out["n_attempts"] <= MAX_SUCCESSFUL
-    assert all("error" not in r for _, r in out["history"]), out["history"]
+    # Deliberate domain errors (e.g. no_slot, insufficient_stock, conflict) are allowed; malformed calls are not.
+    malformed = ("unknown_tool", "invalid_args", "invalid_value", "transient")
+    bad = [r for _, r in out["history"] if r.get("error") in malformed]
+    assert not bad, out["history"]
 
 
 @pytest.mark.parametrize("task", TASKS, ids=IDS)
