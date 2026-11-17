@@ -1,5 +1,5 @@
 # agentvar — single entry point. Targets are added phase by phase (see PLAN.md).
-.PHONY: setup test lint fmt check server server-stop server-status smoke models llama sanity calib calib-report run check-integrity
+.PHONY: setup test lint fmt check server server-stop server-status smoke models llama sanity calib calib-report run check-integrity pilot-report
 
 UV ?= uv
 PY := $(UV) run python
@@ -63,3 +63,7 @@ run:
 check-integrity:
 	@test -n "$(BLOCK)" || (echo "usage: make check-integrity BLOCK=<name>"; exit 2)
 	$(PY) -m agentvar.runner.integrity $(BLOCK)
+
+pilot-report:
+	$(PY) -m agentvar.reports.pilot_summary > /dev/null
+	$(PY) -m agentvar.reports.pilot_doc

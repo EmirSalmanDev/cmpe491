@@ -330,13 +330,16 @@ def write_markdown(path: Path, payload: dict) -> None:
 
 
 def main(argv: list[str] | None = None) -> dict:
+    global RS
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--p-file", type=Path, default=None, help='JSON {"source": ..., "p": [24 floats]}')
     ap.add_argument("--beta", type=float, nargs=2, default=(2.0, 2.0), metavar=("A", "B"))
     ap.add_argument("--n-sim", type=int, default=1000)
     ap.add_argument("--n-boot", type=int, default=500)
     ap.add_argument("--out", type=Path, default=Path("results/pilot/sim_intervals"), help="output prefix")
+    ap.add_argument("--rs", type=int, nargs="+", default=[4, 6], help="replication counts r to simulate")
     args = ap.parse_args(argv)
+    RS = tuple(args.rs)
 
     t0 = time.time()
     if args.p_file is not None:

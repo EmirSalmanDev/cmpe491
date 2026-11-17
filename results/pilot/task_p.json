@@ -1,5 +1,5 @@
 {
- "source": "runs/difficulty (domain pilot), (k+0.5)/(n+1) over D0S0E0+D1S0E1 x 2 reps",
+ "source": "runs/difficulty + runs/difficulty2 for tuned tasks (domain pilot), (k+0.5)/(n+1) over D0S0E0+D1S0E1 x 2 reps",
  "task_ids": [
   "c01",
   "c02",
@@ -29,17 +29,17 @@
  "p": [
   0.9,
   0.9,
-  0.9,
+  0.1,
   0.7,
   0.1,
   0.7,
-  0.9,
+  0.7,
   0.1,
   0.7,
   0.7,
   0.9,
   0.5,
-  0.9,
+  0.1,
   0.7,
   0.9,
   0.1,

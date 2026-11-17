@@ -1,0 +1,1 @@
+third_party/llama.cpp/build/bin/llama-server -m models/Qwen_Qwen3-4B-Instruct-2507-Q8_0.gguf --host 127.0.0.1 --port 8080 --parallel 4 -c 32768 --no-kv-unified -t 4 -tb 4 -ngl 99 -fa on -b 2048 -ub 512 --seed 0 --cont-batching --no-context-shift --cache-ram 0 --no-cache-idle-slots --cache-reuse 0 --jinja --reasoning off --metrics --slots 

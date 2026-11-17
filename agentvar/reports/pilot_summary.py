@@ -113,11 +113,29 @@ def main() -> None:
     s["ceiling_tasks"] = sorted(t for t, (k, n) in per_task.items() if n and k == n)
     s["floor_tasks"] = sorted(t for t, (k, n) in per_task.items() if n and k == 0)
     s["difficulty_outcomes"] = dict(sorted(_count(e["outcome"] for e in diff).items()))
+    # after Phase 4 tuning: tuned tasks are represented by their re-test (runs/difficulty2) only
+    diff2 = _eps("difficulty2")
+    dt2 = success_table(diff2)
+    s["difficulty2_success"] = dt2
+    tuned = sorted(dt2)
+    after = dict(per_task)
+    for t in tuned:
+        after[t] = [sum(x[0] for x in dt2[t].values()), sum(x[1] for x in dt2[t].values())]
+    s["tuned_tasks"] = tuned
+    s["after_tuning_per_task"] = after
+    ak = sum(k for k, _ in after.values())
+    an = sum(n for _, n in after.values())
+    s["after_tuning_overall_success"] = ak / an if an else None
+    s["after_tuning_ceiling"] = sorted(t for t, (k, n) in after.items() if n and k == n)
+    s["after_tuning_floor"] = sorted(t for t, (k, n) in after.items() if n and k == 0)
+    s["after_tuning_n_not_extreme"] = sum(1 for k, n in after.values() if 0 < k < n)
+    per_task = after
     if per_task:
         (OUT / "task_p.json").write_text(
             json.dumps(
                 {
-                    "source": "runs/difficulty (domain pilot), (k+0.5)/(n+1) over D0S0E0+D1S0E1 x 2 reps",
+                    "source": "runs/difficulty + runs/difficulty2 for tuned tasks (domain pilot), (k+0.5)/(n+1) "
+                    "over D0S0E0+D1S0E1 x 2 reps",
                     "task_ids": sorted(per_task),
                     "p": [(per_task[t][0] + 0.5) / (per_task[t][1] + 1) for t in sorted(per_task)],
                 },
@@ -125,7 +143,7 @@ def main() -> None:
             )
         )
 
-    allp = pilot + diff + lc
+    allp = pilot + diff + lc + diff2
     eff: dict[str, list[float]] = defaultdict(list)
     for e in allp:
         eff[f"S{e['cell']['S']}"].append(effective_s(e))

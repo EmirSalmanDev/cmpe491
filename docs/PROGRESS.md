@@ -1,7 +1,7 @@
 # PROGRESS.md — Canlı durum (Claude günceller; yeni oturum buradan devam eder)
 
-**Şu anki faz:** Faz 3 DONE → sıradaki Faz 4
-**Sıradaki prompt:** `PLAN.md Faz 4'ü yürüt.` (birkaç saatlik koşu; Mac prizde)
+**Şu anki faz:** Faz 4 DONE → sıradaki Faz 5 (🧑 danışman onayı kapısı var)
+**Sıradaki prompt:** `PLAN.md Faz 5'i yürüt.`
 **Açık engeller:** yok
 **Kullanıcıdan beklenen:** (isteğe bağlı) Durai vd. 2026 PDF'ini tarayıcıdan indirip `docs/source/`'a koymak (otomatik erişim 403).
 
@@ -12,7 +12,7 @@
 | 1 Çekirdek | DONE | core-v1 | sanity birebir aynı |
 | 2 Serving + kalibrasyon | DONE | serving-v1 | S1 kapalı döngü, reviewer OK |
 | 3 Görevler | DONE | tasks-v1 | 24+4 görev, audit PASS |
-| 4 Pilot | TODO | tasks-v2? | |
+| 4 Pilot | DONE | tasks-v2 | öneri r=6/A, δ=0.10 |
 | 5 Dondurma 🧑 | TODO | protocol-v3, analysis-v1 | |
 | 6 Ana deney ⏳ | TODO | data-main-v1 | |
 | 7 Analiz | TODO | results-v1 | |
@@ -20,6 +20,18 @@
 | 9 Makale + v1.0 | TODO | v1.0 | |
 
 ## Aktif faz ayrıntısı
+## Phase 4 — DONE (2026-11-17, tag tasks-v2)
+- [x] `runner/matrix.py` (blok=tekrar, `H(domain,"order",r)` sırası, resume, HEARTBEAT, progress.json, infra_error ≤3 deneme), `runner/integrity.py` (`make check-integrity`), `make run CONFIG=...`.
+- [x] ⏳ pilot 96/96, difficulty 96/96, loadcheck 16/16, difficulty2 40/40 — hepsinde INTEGRITY OK (seed, köken, temiz git, yük kuralı).
+- [x] Kapalı döngü yük kuralı zor ana görevlerde (loadcheck) de sağlandı: yüklü %100, ikinci yarı %100.
+- [x] Pilot: 3/4 pilot görev tabanda (model hataları) → V bilgisi zayıf; pilot_inv_except E0'da başarılı, E1'de başarısız.
+- [x] Zorluk: ilk %69, 15/24 uçta → 10 görev ayarlandı (talimat/başlangıç durumu) → ayar sonrası %59, 10/24 uçta değil; ikinci tur yapılmadı (DECISIONS). env-auditor yeniden denetim PASS.
+- [x] Süre: S0 ~21 s, S1 ~34 s etkin; ana deney r=4 ≈5.8 sa, r=6 ≈8.8 sa, r=8 ≈11.7 sa.
+- [x] stats-analyst: `analysis/confirmatory/{metrics,intervals}.py`, `analysis/sim/calibrate.py` (+ `--rs`), pilot türevli panel simülasyonu → `results/pilot/sim_intervals*.{json,md}`.
+- [x] `docs/PILOT.md` (otomatik, `make pilot-report`): öneri r=6, A birincil, C + görev bootstrap duyarlılık, δ=0.10; güç uyarısı.
+- Kapı: `make check` → 756 passed.
+- **Faz 5'e açık sorular (danışmana):** (1) r=6 mı r=8 mi; (2) 6 taban + 8 tavan görevle panel kabul mü yoksa ek ayar mı; (3) δ=0.10 gerekçesi; (4) düşük güç → "sonuçsuz" olasılığı önceden yazılmalı.
+
 ## Phase 3 — DONE (2026-11-17, tag tasks-v1)
 - [x] Katalog `docs/TASKS.md` (24 ana + 4 pilot) → katalog denetimi (`docs/reviews/tasks_catalog_audit.md`: 3 kritik, 9 orta) → revize (oracle = geçici olmayan denemeler ≤10; i03/i06/c05/c06/pilotlar değişti).
 - [x] 3 paralel env-task-author: `tasks/{files,inventory,calendar,pilot}/` + `tests/test_tasks_{files,inventory,calendar}.py`; `tests/test_task_catalog.py` (sayılar 8/8/8, katalog-oracle eşleşmesi, İngilizce talimat, deterministik durum). Paylaşılan E0 testi kasıtlı alan hatalarına izin verecek şekilde düzeltildi.
