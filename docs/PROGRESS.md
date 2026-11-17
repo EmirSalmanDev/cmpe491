@@ -1,9 +1,9 @@
 # PROGRESS.md — Canlı durum (Claude günceller; yeni oturum buradan devam eder)
 
-**Şu anki faz:** Faz 5 — 🧑 DANIŞMAN ONAYI BEKLENİYOR (protokol donduruldu: protocol-v3, analysis-v1)
-**Sıradaki prompt:** onaydan sonra `Danışman onayladı, Faz 6'ya geç.` (değişiklik istenirse: FROZEN kaldır → değiştir → protocol-v3.1)
+**Şu anki faz:** Faz 6 — DEVREDİLDİ: takım arkadaşının bilgisayarında `docs/HANDOFF_PHASE6.md` ile yürütülecek
+**Sıradaki prompt (yeni makinede ajan):** `docs/HANDOFF_PHASE6.md dosyasını oku ve Faz 6'yı yürüt.`
 **Açık engeller:** yok
-**Kullanıcıdan beklenen:** `docs/PREREGISTRATION.md` için danışman onayı (özet kullanıcıya verildi). (İsteğe bağlı) Durai vd. 2026 PDF'i.
+**Kullanıcıdan beklenen:** takım arkadaşına repo + HANDOFF talimatını iletmek. (İsteğe bağlı) Durai vd. 2026 PDF'i.
 
 ## Faz durumu
 | Faz | Durum | Etiket | Not |
@@ -13,8 +13,8 @@
 | 2 Serving + kalibrasyon | DONE | serving-v1 | S1 kapalı döngü, reviewer OK |
 | 3 Görevler | DONE | tasks-v1 | 24+4 görev, audit PASS |
 | 4 Pilot | DONE | tasks-v2 | öneri r=6/A, δ=0.10 |
-| 5 Dondurma 🧑 | GATE (onay bekleniyor) | protocol-v3, analysis-v1 | |
-| 6 Ana deney ⏳ | TODO | data-main-v1 | |
+| 5 Dondurma 🧑 | DONE (danışman onayı 2026-11-17) | protocol-v3, analysis-v1 | |
+| 6 Ana deney ⏳ | HANDOFF (M5'te 19/1152'de durduruldu; yeniden koşulacak) | data-main-v1 | |
 | 7 Analiz | TODO | results-v1 | |
 | 8 Tanı + C2 (ops.) | TODO | — | |
 | 9 Makale + v1.0 | TODO | v1.0 | |
@@ -25,7 +25,7 @@
 - [x] `docs/PREREGISTRATION.md` (EN), PROTOCOL `[PILOT]` alanları dolduruldu (r=6, A, δ=0.10), `configs/main.yaml` (+ beklenen flags hash).
 - [x] methodology-reviewer: ilk VERDICT BLOCK (H1 etkisiz yükte dejenere aralık; M1–M4) → düzeltildi (S-uyuşmazlık sınırı, git-SHA kod özdeşliği, simülasyon sınırları, nokta tahmini, yük kabul bayrakları) → **VERDICT: OK** (`docs/reviews/prereg_review.md`).
 - [x] `make check` → 792 passed. FROZEN işareti, etiketler, push.
-- [ ] 🧑 Danışman onayı (Faz 6 bundan önce başlamaz).
+- [x] 🧑 Danışman onayı alındı (2026-11-17).
 
 ## Phase 4 — DONE (2026-11-17, tag tasks-v2)
 - [x] `runner/matrix.py` (blok=tekrar, `H(domain,"order",r)` sırası, resume, HEARTBEAT, progress.json, infra_error ≤3 deneme), `runner/integrity.py` (`make check-integrity`), `make run CONFIG=...`.
@@ -92,6 +92,12 @@
 - Faz 1 için notlar: `agentvar/serving/params.py` (sabit istek gövdesi) ve `raw.py` hazır; client.py bunların üstüne kurulmalı.
   Slot erase yok (501). Qwen kısıtsızken ara sıra bozuk JSON üretiyor → json_schema kısıtı kullanılıyor.
   MacBook Air fansız: uzun koşularda termal kısma takip edilmeli (Faz 2).
+
+## Phase 6 — HANDOFF (2026-11-17)
+- [x] Ön kontrol (M5): etiket, temiz ağaç, model SHA, llama.cpp commit, flags hash, sanity IDENTICAL.
+- [x] M5'te başlatıldı 20:28, kullanıcı ısınma nedeniyle 20:36'da durdurdu (19/1152). Kısmi blok → `runs/main_aborted_m5_20261117/` (ABORTED.md; analize girmez).
+- [x] `docs/HANDOFF_PHASE6.md` (yeni makinede ajan talimatı), `scripts/archive_block.py` (gzip + MANIFEST).
+- [ ] Yeni makinede: kurulum → doğrulama → loadcheck_handoff → ana blok 1152 → INTEGRITY OK → arşiv → tag data-main-v1.
 
 ## Uzun koşular
 (blok, PID, başlama, ilerleme, son heartbeat)
