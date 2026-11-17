@@ -1,0 +1,120 @@
+{
+ "bg_schedule_exhausted": 0,
+ "block": "demo6",
+ "duplicates": [],
+ "episode_wall_s": {
+  "S0": {
+   "mean": 15.136537802916186,
+   "median": 12.393011833482888,
+   "n": 48,
+   "p95": 25.61783312499756
+  },
+  "S1": {
+   "mean": 19.512681952316296,
+   "median": 15.405329041503137,
+   "n": 48,
+   "p95": 33.882280125049874
+  }
+ },
+ "git_dirty": false,
+ "infra_error_rows": 0,
+ "load": {
+  "S0E0": {
+   "frac_any_gt1": 0.0,
+   "frac_loaded": 0.0,
+   "frac_loaded_second_half": 0.0,
+   "mean_active": 0.9992265267688997,
+   "n_calls": 118
+  },
+  "S0E1": {
+   "frac_any_gt1": 0.0,
+   "frac_loaded": 0.0,
+   "frac_loaded_second_half": 0.0,
+   "mean_active": 0.9993461915658712,
+   "n_calls": 147
+  },
+  "S1E0": {
+   "frac_any_gt1": 1.0,
+   "frac_loaded": 1.0,
+   "frac_loaded_second_half": 1.0,
+   "mean_active": 3.9497697478727796,
+   "n_calls": 118
+  },
+  "S1E1": {
+   "frac_any_gt1": 1.0,
+   "frac_loaded": 1.0,
+   "frac_loaded_second_half": 1.0,
+   "mean_active": 3.9467710944286254,
+   "n_calls": 147
+  }
+ },
+ "load_rule": {
+  "s0_no_concurrency": true,
+  "s1_E_mean_diff_le_0.25": true,
+  "s1_loaded_ge_0.8": true,
+  "s1_second_half_ge_0.8": true
+ },
+ "missing": [],
+ "ok": true,
+ "outcomes_by_cell": {
+  "D0S0E0": {
+   "success": 12
+  },
+  "D0S0E1": {
+   "fail_verifier": 2,
+   "success": 10
+  },
+  "D0S1E0": {
+   "success": 12
+  },
+  "D0S1E1": {
+   "fail_verifier": 2,
+   "success": 10
+  },
+  "D1S0E0": {
+   "success": 12
+  },
+  "D1S0E1": {
+   "fail_budget": 1,
+   "fail_verifier": 3,
+   "success": 8
+  },
+  "D1S1E0": {
+   "success": 12
+  },
+  "D1S1E1": {
+   "fail_budget": 1,
+   "fail_verifier": 3,
+   "success": 8
+  }
+ },
+ "provenance": {
+  "config_hash": [
+   "6539cfe3ab1bc3d3959150098e9581a73adc4b21eb8365b50cdec07faeb019c3"
+  ],
+  "domain": [
+   "calib"
+  ],
+  "git_sha": [
+   "2451595328d4a40da360aa935147bb2dc0e33349"
+  ],
+  "model": [
+   {
+    "file_sha256": "260b5b5b6ad73e44df81a43ea1f5c11c37007b6bac18eb3cd2016e8667c19662",
+    "name": "Qwen3-4B-Instruct-2507",
+    "quant": "Q8_0"
+   }
+  ],
+  "server": [
+   {
+    "commit": "dd099a6bf30c50627f6ae18915fbb687539a704d",
+    "flags_hash": "956a2dc5124b6057a82db25aa10a7cb57e22bfff0babc8615bbc982fcd7bd4c7"
+   }
+  ]
+ },
+ "provenance_uniform": true,
+ "seed_mismatches": [],
+ "unexpected": [],
+ "units_completed": 96,
+ "units_expected": 96
+}
