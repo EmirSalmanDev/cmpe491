@@ -1,6 +1,6 @@
 # PROGRESS.md — Canlı durum (Claude günceller; yeni oturum buradan devam eder)
 
-**Şu anki faz:** Faz 6 — DEVREDİLDİ: takım arkadaşının bilgisayarında `docs/HANDOFF_PHASE6.md` ile yürütülecek
+**Şu anki faz:** Faz 6 — GEÇİCİ DEMO tamam (runs/demo6); ön kayıtlı ana deney (24×8×6, alan main) BEKLİYOR
 **Sıradaki prompt (yeni makinede ajan):** `docs/HANDOFF_PHASE6.md dosyasını oku ve Faz 6'yı yürüt.`
 **Açık engeller:** yok
 **Kullanıcıdan beklenen:** takım arkadaşına repo + HANDOFF talimatını iletmek. (İsteğe bağlı) Durai vd. 2026 PDF'i.
@@ -14,7 +14,7 @@
 | 3 Görevler | DONE | tasks-v1 | 24+4 görev, audit PASS |
 | 4 Pilot | DONE | tasks-v2 | öneri r=6/A, δ=0.10 |
 | 5 Dondurma 🧑 | DONE (danışman onayı 2026-11-17) | protocol-v3, analysis-v1 | |
-| 6 Ana deney ⏳ | HANDOFF (M5'te 19/1152'de durduruldu; yeniden koşulacak) | data-main-v1 | |
+| 6 Ana deney ⏳ | DEMO yapıldı; ana blok bekliyor | data-main-v1 | |
 | 7 Analiz | TODO | results-v1 | |
 | 8 Tanı + C2 (ops.) | TODO | — | |
 | 9 Makale + v1.0 | TODO | v1.0 | |
@@ -97,7 +97,8 @@
 - [x] Ön kontrol (M5): etiket, temiz ağaç, model SHA, llama.cpp commit, flags hash, sanity IDENTICAL.
 - [x] M5'te başlatıldı 20:28, kullanıcı ısınma nedeniyle 20:36'da durdurdu (19/1152). Kısmi blok → `runs/main_aborted_m5_20261117/` (ABORTED.md; analize girmez).
 - [x] `docs/HANDOFF_PHASE6.md` (yeni makinede ajan talimatı), `scripts/archive_block.py` (gzip + MANIFEST).
-- [ ] Yeni makinede: kurulum → doğrulama → loadcheck_handoff → ana blok 1152 → INTEGRITY OK → arşiv → tag data-main-v1.
+- [x] **Geçici demo (kullanıcı kararı):** M5'te `configs/demo6.yaml` (f01, f02, c04 × 8 hücre × r=4, alan calib) 20:47–21:24 (37 dk), 96/96, INTEGRITY OK, termal uyarı yok. Dondurulmuş analiz uçtan uca: `results/demo6/` (README: bulgu değildir). Gözlem: aynı seed'lerle S1 = S0, D0 ve D1'de 48/48 metin ve eylem birebir.
+- [ ] Ön kayıtlı ana deney (1152, alan main): uygun bir Apple Silicon Mac'te `docs/HANDOFF_PHASE6.md` ile. Windows'ta yalnız `docs/DEMO_WINDOWS.md` (göstermelik).
 
 ## Uzun koşular
 (blok, PID, başlama, ilerleme, son heartbeat)
