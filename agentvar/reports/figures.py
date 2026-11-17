@@ -37,7 +37,8 @@ def _save(fig, out: pathlib.Path, name: str, banner: str | None) -> None:
         fig.text(0.99, 0.01, banner, ha="right", va="bottom", fontsize=7, color=ORANGE)
     fig.tight_layout()
     for ext in ("pdf", "png"):
-        fig.savefig(out / f"{name}.{ext}", dpi=160)
+        meta = {"CreationDate": None} if ext == "pdf" else {"Software": None}
+        fig.savefig(out / f"{name}.{ext}", dpi=160, metadata=meta)
     plt.close(fig)
 
 
@@ -74,9 +75,19 @@ def main() -> None:
 
     fig, ax = plt.subplots(figsize=(5.2, 2.6))
     xs = range(len(CELLS))
-    vals = [n.get(f"cells.{c}.V") or 0.0 for c in CELLS]
+    vals = [n.get(f"cells.{c}.V") for c in CELLS]
     cols = [ORANGE if c.endswith("E1") else BLUE for c in CELLS]
-    ax.bar(xs, vals, color=cols, width=0.7, edgecolor="white", linewidth=2)
+    ax.bar(
+        [x for x, v in zip(xs, vals, strict=True) if v is not None],
+        [v for v in vals if v is not None],
+        color=[c for c, v in zip(cols, vals, strict=True) if v is not None],
+        width=0.7,
+        edgecolor="white",
+        linewidth=2,
+    )
+    for x, v in zip(xs, vals, strict=True):
+        if v is None:
+            ax.text(x, 0, "n/a", ha="center", va="bottom", fontsize=7, color=MUTED)
     ax.set_xticks(list(xs), CELLS, rotation=30, fontsize=7)
     ax.set_ylabel("V (disagreement prob.)", fontsize=8, color=INK)
     from matplotlib.patches import Patch

@@ -95,4 +95,4 @@ results-report:
 	$(PY) -m agentvar.analysis.exploratory.s_identity --data $(DATA) --out $(OUT) > /dev/null
 	$(PY) -m agentvar.reports.figures --results $(OUT) $(if $(DEMO),--banner "$(DEMO)")
 	$(PY) -m agentvar.reports.examples --data $(DATA) --results $(OUT) $(if $(DEMO),--banner "$(DEMO)")
-	$(PY) -m agentvar.reports.results_doc --results $(OUT) --out $(SUMMARY) $(if $(DEMO),--demo "$(DEMO)")
+	$(PY) -m agentvar.reports.results_doc --results $(OUT) --data $(DATA) --out $(SUMMARY) $(if $(DEMO),--demo "$(DEMO)")

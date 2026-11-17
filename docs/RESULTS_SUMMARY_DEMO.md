@@ -9,7 +9,10 @@
 - Alan `calib`, 3 görev × 8 hücre × r = 4; beklenen birim 96, kullanılan 96,
   eksik 0 (infra_error_final 0); infra_error satırı 0.
 - Veri commit'i `2451595328d4`, config hash `6539cfe3ab1b`; birincil aralık yöntemi A, %95.
-- Ön kayıtlı yük kabulü (D0 kapsamı): **sağlandı**.
+- Ön kayıtlı yük kabulü (D0 kapsamı): **sağlandı**:
+  en düşük yüklü çağrı payı 1.00 (ikinci yarı 1.00),
+  |E1−E0| ort. aktif slot farkı 0.016, S0 kontrolünde >1 slot payı 0.000.
+- Tüm hücrelerde her zaman başarılı görev: 0 (—); hiçbir zaman başarılı olmayan: 0 (—) — panelde kalır, V'ye 0 katkı verir.
 
 ## 2. Hücreler
 | hücre | başarı | V | eylem uzaklığı |
@@ -28,6 +31,8 @@
 ## 3. Ana sonuç (RQ2, H_main)
 θ = **0.000**, %95 aralık [-0.786, 0.786] (S-uyuşmazlık sınırı (k=0/N=6)) → sınıf **inconclusive**.
 Yorum: aralık hem ihmal edilebilir hem önemli değerleri içeriyor → **sonuçsuz** ("etki yok" da "katkı kesinleşti" de denemez).
+Ayrık-çift nokta tahmini 0.000, tüm-çift tahmini 0.000; S-uyuşmazlık k/N = 0/6
+(sınır ±0.786); düşen/kullanılamayan çift 0/0.
 
 ## 4. Kontrast ailesi (RQ1)
 | kontrast | nokta | %95 aralık | aralık kaynağı | sınıf | Holm (α=0.05) |
@@ -48,25 +53,25 @@ Yorum: aralık hem ihmal edilebilir hem önemli değerleri içeriyor → **sonu�
 θ için: B: [-0.999, 0.999] (inconclusive) · C: [0.000, 0.000] (inconclusive) · TB: [0.000, 0.000] (inconclusive). (Görev bootstrap'ı yalnız yaklaşık duyarlılık analizidir.)
 
 ## 6. Nerede ayrışıyor? (RQ3, yalnız betimsel)
-| hücre | koşu çifti | araç düzeyinde ayrışan pay | medyan ilk farklı araç indeksi | medyan logprob farkı (grammar öncesi) | uyuşmaz sonuç payı | farklı yol & ikisi başarılı |
-|---|---|---|---|---|---|---|
-| D0S0E0 | 18 | 0.00 | — | — | 0.00 | 0.00 |
-| D0S0E1 | 18 | 0.78 | 1.0 | 5.40 | 0.33 | 0.44 |
-| D0S1E0 | 18 | 0.00 | — | — | 0.00 | 0.00 |
-| D0S1E1 | 18 | 0.78 | 1.0 | 5.40 | 0.33 | 0.44 |
-| D1S0E0 | 18 | 0.22 | 1.0 | 1.78 | 0.00 | 0.22 |
-| D1S0E1 | 18 | 0.78 | 1.0 | 2.69 | 0.33 | 0.28 |
-| D1S1E0 | 18 | 0.22 | 1.0 | 1.80 | 0.00 | 0.22 |
-| D1S1E1 | 18 | 0.78 | 1.0 | 2.66 | 0.33 | 0.28 |
+| hücre | koşu çifti | araç düzeyinde ayrışan pay | medyan ilk farklı araç / token | medyan top-1 − top-2 logprob farkı (grammar öncesi) | aynı yol & ikisi başarılı | farklı yol & ikisi başarılı | ikisi başarısız aynı / farklı yol | uyuşmaz sonuç |
+|---|---|---|---|---|---|---|---|---|
+| D0S0E0 | 18 | 0.00 | — / — | — | 1.00 | 0.00 | 0.00 / 0.00 | 0.00 |
+| D0S0E1 | 18 | 0.78 | 1.0 / 40.0 | 5.40 | 0.22 | 0.44 | 0.00 / 0.00 | 0.33 |
+| D0S1E0 | 18 | 0.00 | — / — | — | 1.00 | 0.00 | 0.00 / 0.00 | 0.00 |
+| D0S1E1 | 18 | 0.78 | 1.0 / 40.0 | 5.40 | 0.22 | 0.44 | 0.00 / 0.00 | 0.33 |
+| D1S0E0 | 18 | 0.22 | 1.0 / 35.0 | 1.78 | 0.78 | 0.22 | 0.00 / 0.00 | 0.00 |
+| D1S0E1 | 18 | 0.78 | 1.0 / 40.0 | 2.69 | 0.22 | 0.28 | 0.00 / 0.17 | 0.33 |
+| D1S1E0 | 18 | 0.22 | 1.0 / 35.0 | 1.80 | 0.78 | 0.22 | 0.00 / 0.00 | 0.00 |
+| D1S1E1 | 18 | 0.78 | 1.0 / 40.0 | 2.66 | 0.22 | 0.28 | 0.00 / 0.17 | 0.33 |
 
 Not: pairs within a task x cell share runs (r(r-1)/2 pairs from r runs); not independent observations. İlk ayrışmanın başarısızlığa *neden olduğu* iddia edilmez. Şekil: `results/demo6/figs/fig_firstdiv.pdf`.
 Nitel örnekler (`results/demo6/examples/`): example1_discordant_outcome_D0S0E1.md, example2_diff_path_both_success_D0S0E1.md, example3_diff_path_both_success_D1S0E0.md, example4_load_only_D0E1.md.
 
 ## 7. Keşifsel (ön kayıtsız) — yük tek başına bir koşuyu değiştiriyor mu?
-CRN eşli S1/S0 koşuları: D0'da 24/24 birebir aynı metin, 24/24 aynı eylem;
-D1'de 24/24 aynı metin. D0 odak çağrılarında logprob kayması 122/122 çağrıda sıfırdan farklı
-(medyan maks |Δ| 0.0336, en çok 0.4452; grammar öncesi dağılım). Yorum (dar): yük sayısal olarak hesaplamayı değiştiriyor,
-bu görevlerde modelin seçimini değiştirmiyor. Bu bölüm **keşifseldir**.
+- D0: CRN eşli 24 S1/S0 koşu çiftinin hiçbirinde yükün tamamlama metnini değiştirdiği gözlenmedi (0/24); bu oran için tek yönlü %95 üst sınır 0.117. (Gözlenmemesi "etki yok" anlamına gelmez.)
+- D1: CRN eşli 24 S1/S0 koşu çiftinin hiçbirinde yükün tamamlama metnini değiştirdiği gözlenmedi (0/24); bu oran için tek yönlü %95 üst sınır 0.117. (Gözlenmemesi "etki yok" anlamına gelmez.)
+- D0 odak çağrılarında (aynı istem) logprob kayması 122/122 çağrıda sıfırdan farklı (medyan maks |Δ| 0.0336, en çok 0.4452; grammar öncesi dağılım; aynı aday tokenlar karşılaştırıldığı için alt sınır).
+- Bu bölüm **keşifseldir**; doğrulayıcı iddialara dayanak olmaz.
 
 ## 8. Sınırlılıklar
 Tek küçük kuantize model, tek makine/arka uç, sabit görev paneli (gelecek görevlere genelleme yok), r = 4 ile sınırlı güç,

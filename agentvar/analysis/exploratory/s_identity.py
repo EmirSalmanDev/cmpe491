@@ -26,17 +26,30 @@ def _lp_diff(a: list, b: list) -> float:
     return d
 
 
+def _cp_upper(k: int, n: int, alpha: float = 0.05) -> float | None:
+    """One-sided (1-alpha) Clopper-Pearson upper bound for k/n."""
+    if n == 0:
+        return None
+    if k >= n:
+        return 1.0
+    from scipy.stats import beta
+
+    return float(beta.ppf(1 - alpha, k + 1, n - k))
+
+
 def analyse(data: pathlib.Path) -> dict:
     rows = read_jsonl(data / "episodes.jsonl")
     eps = {}
-    steps: dict[tuple, list] = defaultdict(list)
+    by_run: dict[str, list] = defaultdict(list)
     for r in rows:
         c = r["cell"]
         k = (r["task_id"], c["D"], c["S"], c["E"], r["rep"])
         if r["type"] == "episode" and r["outcome"] != "infra_error":
-            eps[k] = r
+            if k not in eps or r["attempt"] >= eps[k]["attempt"]:
+                eps[k] = r  # last non-infra attempt, as in the frozen loader
         elif r["type"] == "step":
-            steps[k].append(r)
+            by_run[r["run_id"]].append(r)  # steps belong to exactly one attempt (run_id encodes the attempt)
+    steps = {k: by_run[e["run_id"]] for k, e in eps.items()}
     out: dict = {"label": "exploratory (not preregistered)", "data": str(data)}
     for D in (0, 1):
         n = same_txt = same_act = same_out = 0
@@ -53,10 +66,13 @@ def analyse(data: pathlib.Path) -> dict:
             same_out += r1["success"] == r0["success"]
             if D == 0:
                 for a, b in zip(s1, s0, strict=False):
-                    if a["prompt_sha256"] == b["prompt_sha256"]:
+                    if a.get("prompt_sha256") is not None and a.get("prompt_sha256") == b.get("prompt_sha256"):
                         drifts.append(_lp_diff(a["completion"]["top_logprobs"], b["completion"]["top_logprobs"]))
+        k_changed = n - same_txt
         out[f"D{D}"] = {
             "n_pairs": n,
+            "n_text_changed": k_changed,
+            "upper95_text_changed": _cp_upper(k_changed, n),
             "identical_texts": same_txt,
             "identical_actions": same_act,
             "identical_outcomes": same_out,
@@ -67,7 +83,8 @@ def analyse(data: pathlib.Path) -> dict:
                 "n_nonzero": sum(1 for x in drifts if x > 0),
                 "median_max_abs": st.median(drifts),
                 "max_abs": max(drifts),
-                "note": "top-k logprobs are the pre-grammar distribution",
+                "note": "top-k logprobs are the pre-grammar distribution; compares chosen tokens and same-token "
+                "candidates only, so it is a lower bound on the numeric drift",
             }
     return out
 
