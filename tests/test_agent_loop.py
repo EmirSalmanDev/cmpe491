@@ -109,9 +109,17 @@ def test_parse_retry_resets_after_success():
 
 
 def test_tool_budget():
-    res, *_ = run(['{"tool":"noop","args":{}}'] * 20)
+    res, rows, _, env = run(['{"tool":"noop","args":{}}'] * 20)
     assert res.outcome == "fail_budget" and res.stop_reason == "tool_attempts"
     assert res.n_tool_attempts == MAX_TOOL_ATTEMPTS
+    assert len(env.calls) == MAX_TOOL_ATTEMPTS  # the 13th tool call is logged but never executed
+    assert res.n_llm_calls == MAX_TOOL_ATTEMPTS + 1 and rows[-1]["observation"] is None
+
+
+def test_finish_allowed_after_budget_exhausted():
+    texts = ['{"tool":"noop","args":{}}'] * 11 + ['{"tool":"bump","args":{}}', '{"tool":"finish","args":{}}']
+    res, *_ = run(texts)
+    assert res.n_tool_attempts == MAX_TOOL_ATTEMPTS and res.outcome == "success"
 
 
 def test_llm_call_budget():
