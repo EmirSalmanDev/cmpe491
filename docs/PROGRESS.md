@@ -1,9 +1,9 @@
 # PROGRESS.md — Canlı durum (Claude günceller; yeni oturum buradan devam eder)
 
-**Şu anki faz:** Faz 5 — 🧑 DANIŞMAN ONAYI BEKLENİYOR (protokol donduruldu: protocol-v3, analysis-v1)
-**Sıradaki prompt:** onaydan sonra `Danışman onayladı, Faz 6'ya geç.` (değişiklik istenirse: FROZEN kaldır → değiştir → protocol-v3.1)
+**Şu anki faz:** Faz 6 — ana deney ⏳ (branch `phase/6-main`, runs/main)
+**Sıradaki prompt:** `devam` (koşu yarıda kalırsa resume eder)
 **Açık engeller:** yok
-**Kullanıcıdan beklenen:** `docs/PREREGISTRATION.md` için danışman onayı (özet kullanıcıya verildi). (İsteğe bağlı) Durai vd. 2026 PDF'i.
+**Kullanıcıdan beklenen:** Mac prizde, kapak açık, ağır uygulama yok. (İsteğe bağlı) Durai vd. 2026 PDF'i.
 
 ## Faz durumu
 | Faz | Durum | Etiket | Not |
@@ -13,8 +13,8 @@
 | 2 Serving + kalibrasyon | DONE | serving-v1 | S1 kapalı döngü, reviewer OK |
 | 3 Görevler | DONE | tasks-v1 | 24+4 görev, audit PASS |
 | 4 Pilot | DONE | tasks-v2 | öneri r=6/A, δ=0.10 |
-| 5 Dondurma 🧑 | GATE (onay bekleniyor) | protocol-v3, analysis-v1 | |
-| 6 Ana deney ⏳ | TODO | data-main-v1 | |
+| 5 Dondurma 🧑 | DONE (danışman onayı 2026-11-17) | protocol-v3, analysis-v1 | |
+| 6 Ana deney ⏳ | IN PROGRESS | data-main-v1 | |
 | 7 Analiz | TODO | results-v1 | |
 | 8 Tanı + C2 (ops.) | TODO | — | |
 | 9 Makale + v1.0 | TODO | v1.0 | |
@@ -25,7 +25,7 @@
 - [x] `docs/PREREGISTRATION.md` (EN), PROTOCOL `[PILOT]` alanları dolduruldu (r=6, A, δ=0.10), `configs/main.yaml` (+ beklenen flags hash).
 - [x] methodology-reviewer: ilk VERDICT BLOCK (H1 etkisiz yükte dejenere aralık; M1–M4) → düzeltildi (S-uyuşmazlık sınırı, git-SHA kod özdeşliği, simülasyon sınırları, nokta tahmini, yük kabul bayrakları) → **VERDICT: OK** (`docs/reviews/prereg_review.md`).
 - [x] `make check` → 792 passed. FROZEN işareti, etiketler, push.
-- [ ] 🧑 Danışman onayı (Faz 6 bundan önce başlamaz).
+- [x] 🧑 Danışman onayı alındı (2026-11-17).
 
 ## Phase 4 — DONE (2026-11-17, tag tasks-v2)
 - [x] `runner/matrix.py` (blok=tekrar, `H(domain,"order",r)` sırası, resume, HEARTBEAT, progress.json, infra_error ≤3 deneme), `runner/integrity.py` (`make check-integrity`), `make run CONFIG=...`.
