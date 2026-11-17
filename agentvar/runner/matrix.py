@@ -63,9 +63,15 @@ def server_healthy(url: str) -> bool:
         return False
 
 
-def restart_server() -> None:
+def restart_server(out: pathlib.Path, expected_flags_hash: str) -> None:
+    """Restart llama-server with the fixed flags; log the restart and verify the flags hash is unchanged."""
     subprocess.run([str(ROOT / "scripts/serve.sh"), "stop"], check=False)
     subprocess.run([str(ROOT / "scripts/serve.sh"), "start"], check=True)
+    got = (ROOT / "runs/server/flags_hash.txt").read_text().strip()
+    with open(out / "server_restarts.log", "a", encoding="utf-8") as f:
+        f.write(f"{_now()} restart flags_hash={got} expected={expected_flags_hash}\n")
+    if got != expected_flags_hash:
+        raise RuntimeError(f"server flags hash changed after restart: {got} != {expected_flags_hash}")
 
 
 class Heartbeat:
@@ -150,7 +156,7 @@ def main() -> int:
                 cell = parse_cell(u["cell"])
                 hb.current = f"{i + 1}/{len(schedule)} {k}"
                 if not server_healthy(ctx.server_url):
-                    restart_server()
+                    restart_server(out, ctx.server.flags_hash)
                 ep = runner.run(tasks[u["task_id"]], cell, u["rep"], domain=domain, block=u["block"], attempt=infra[k])
                 n_new += 1
                 print(

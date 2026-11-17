@@ -57,6 +57,9 @@ class RunContext:
             if actual != m["file_sha256"]:
                 raise RuntimeError(f"model sha mismatch: {actual} != {m['file_sha256']}")
         flags_hash = (ROOT / cfg["server"]["flags_hash_file"]).read_text().strip()
+        expected = cfg["server"].get("expected_flags_hash")
+        if expected and flags_hash != expected:
+            raise RuntimeError(f"server flags hash {flags_hash} != expected {expected} (restart: make server)")
         return cls(
             config=cfg,
             config_hash=config_hash(path),

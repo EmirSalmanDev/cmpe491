@@ -59,13 +59,13 @@ def test_hand_case_secondary_and_holm(tmp_path):
     blk = load_block(write_block(tmp_path / "b", x))
     num, _ = analyze(blk, n_boot=100)
     # pairs: task0 c=[1,1] (s2=0), task1 c=[1,0] (s2=.5): point .75, se = sqrt(0 + .25)/2, df 1
-    assert num["contrast.D_S0E0.point_pairs"] == pytest.approx(0.75)
+    assert num["contrast.D_S0E0.point"] == pytest.approx(0.75)
     assert num["contrast.D_S0E0.se"] == pytest.approx(0.25)
     assert num["contrast.D_S0E0.p"] == pytest.approx(2 * stats.t.sf(3.0, 1))
     # U-stat: task0 v=2*2*2/12=2/3, task1 v=0.5 -> 7/12
-    assert num["contrast.D_S0E0.point"] == pytest.approx(7 / 12)
+    assert num["contrast.D_S0E0.point_allpairs"] == pytest.approx(7 / 12)
     # SxD|E0 has D1S0E0 with weight -1 -> mirror
-    assert num["contrast.SxD_E0.point"] == pytest.approx(-7 / 12)
+    assert num["contrast.SxD_E0.point_allpairs"] == pytest.approx(-7 / 12)
     # Holm over 5: three secondary contrasts are zero-event (p=1), theta_distance identical sequences per outcome
     assert num["holm.n_rejected"] == 0
     assert num["contrast.D_S0E0.p_holm"] == pytest.approx(min(1.0, 5 * num["contrast.D_S0E0.p"]))
@@ -134,9 +134,9 @@ def test_distance_contrast_and_pair_statistic(tmp_path):
     seqs[0][I11][1] = ["a", "c"]
     num, _ = analyze(load_block(write_block(tmp_path / "b", x, seqs)), n_boot=100)
     # U-stat: task0 D0S1E1 mean distance = 3 pairs of 0.5 out of 6 = 0.25 -> theta_distance = 0.125
-    assert num["contrast.theta_distance.point"] == pytest.approx(0.125)
+    assert num["contrast.theta_distance.point_allpairs"] == pytest.approx(0.125)
     # A uses pair (0,1) distance 0.5 and (2,3) 0 -> pair contrasts [0.5, 0] -> point 0.125
-    assert num["contrast.theta_distance.point_pairs"] == pytest.approx(0.125)
+    assert num["contrast.theta_distance.point"] == pytest.approx(0.125)
     assert num["theta.zero_event"]  # outcomes all fail: V has zero events
 
 

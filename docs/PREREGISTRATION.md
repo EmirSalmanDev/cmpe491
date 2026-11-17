@@ -21,7 +21,7 @@ and action sequences differ across runs. Three interventions are switched on and
 
 ## 2. Hypotheses
 Directional expectations, all reported whatever the outcome:
-- **H1.** Under D0, S1 produces more than zero action divergence compared with S0. Zero is possible on this hardware and is itself a finding.
+- **H1.** Under D0, S1 produces more than zero divergence compared with S0. Measured by the S_D0E0 contrast (on V; confirmatory, secondary family) and, descriptively, by the same contrast on action distance and by the S-discordance count `k/N` (§6.1). Zero is possible on this hardware and is itself a finding.
 - **H2.** D1 is the largest single source of disagreement. An S effect may be visible under D0 and vanish in sampling noise under D1.
 - **H3.** E1 *changes* disagreement. If E1 lowers success, `2p(1−p)` need not rise.
 - **H_main.** `theta ≠ 0` (two-sided; no direction is claimed in advance).
@@ -90,9 +90,9 @@ unadjusted, together with the Holm decision.
   interval `[−2U, 2U]` with `U = 1 − (α/4)^(1/N)`, N = 24 × 3 pairs. A zero-width interval is never reported as "no effect".
 - **Practical significance threshold `delta = 0.10`** (absolute difference in disagreement probability). Justification:
   a change of 0.10 means that 1 in 10 pairs of identical runs changes from agreeing to disagreeing on the verified
-  outcome. For a practitioner judging the reproducibility of an agent result, that is a noticeable change; smaller
-  values are below what a 24-task × 6-run study can resolve (`docs/PILOT.md` §5). The value was fixed in the protocol
-  before any main data and is not tuned to results.
+  outcome — a change a practitioner judging the reproducibility of an agent result would notice. 0.10 has been the
+  protocol's candidate value since the start of the project (PROTOCOL §8, first commit) and is fixed before any main
+  data; it is not tuned to results.
 - **Classification (PROTOCOL §8), applied to the primary theta and to each secondary contrast:**
   - *informative effect* if the 95% CI excludes 0;
   - otherwise *precise bound* if the CI lies entirely within [−0.10, +0.10];
@@ -100,22 +100,47 @@ unadjusted, together with the Holm decision.
   Allowed claims follow PROTOCOL §8. "No effect" and "contribution established" are never claimed from an
   inconclusive result.
 - **Expected power (stated in advance).** The calibration simulation implies modest power for |theta| = 0.10 at r = 6
-  and a low probability of a "precise bound" when theta = 0 (`docs/PILOT.md` §5). An *inconclusive* primary result is
-  therefore a likely and valid outcome. It will be reported as such, with the interval and its width.
+  (`docs/PILOT.md` §5, `results/pilot/sim_intervals.json`). When load is inert (S1 runs equal S0 runs), the §6.1 rule
+  makes a *precise bound* the expected classification (inert-load scenario in the same file). When load acts but theta
+  is small, an *inconclusive* result is likely and valid; it will be reported as such, with the interval and its width.
+- **Simulation limits (disclosed).** The interval-method simulation draws repetitions as Bernoulli trials (CRN-coupled
+  across the four D0 cells by a shared uniform per task × rep; independent Bernoulli as robustness). It does not model the
+  deterministic D0·S0·E0 cell, nor the exact S0 = S1 equality under inert load except in the dedicated inert-load scenario.
 
-### 6.1 Implementation details fixed with the analysis code (`analysis-v1`)
-1. **Point estimate vs interval.** `theta.point` is the all-pairs unbiased estimate (`v_ic` above). The method-A
-   interval, p-value and classification use the disjoint-pair estimate, reported as `theta.point_pairs`. The two can
-   differ slightly, so the interval is not necessarily centred on `theta.point`. Both are reported.
+### 6.0 Design facts the analysis must respect
+- Under D0·S0·E0 every repetition of a task is identical by construction (greedy decoding, no perturbation, no
+  load), so `V(D0,S0,E0) = 0` by design (verified in calibration). Variability in D0 cells comes only from the E1
+  environment seeds (which differ across reps) and from S1 load.
+- Under CRN, S0 and S1 runs of the same (task, rep) share all seeds. If load never changes an outcome, the S1 runs
+  reproduce the S0 runs exactly and every S-difference contrast is exactly 0 at the pair level (§6.1).
+
+### 6.1 S-discordance bound (for S-difference contrasts: theta, S_D0E0, SxD_E0, theta_distance)
+A (task, disjoint rep pair) block is *S-discordant* for a contrast if, in any of the contrast's S-difference brackets,
+an S1 run differs from its CRN-paired S0 run (outcome for V; action sequence for distance). With k discordant blocks
+among N complete blocks, let U be the one-sided 95% Clopper–Pearson upper bound for k/N (k = 0: `U = 1 − 0.05^(1/N)`).
+Each bracket's pair statistic is 0 in a non-discordant block and lies in [−1, 1], so `|contrast| ≤ c·U` with c the
+number of brackets (theta: 2). **Rule:** if the method-A interval is degenerate (zero width) and the zero-event rule (§6.2 item 4) does not apply, the
+reported interval is `[−c·U, c·U]` and §8 classification is applied to it (flag `contrast.<id>.s_discordance.used`). With N = 72 and k = 0 this gives a precise bound for theta.
+k, N and the bound are always reported for these contrasts. This rule was added before freezing in response to the
+preregistration review (`docs/reviews/prereg_review.md`, H1): without it, an inert load would yield a degenerate,
+uninformative result.
+
+### 6.2 Implementation details fixed with the analysis code (`analysis-v1`)
+1. **Point estimate vs interval.** The reported point estimate `theta.point` is the disjoint-pair estimate on which the
+   method-A interval, p-value and classification are built. The all-pairs unbiased estimate is reported alongside as
+   `theta.point_allpairs` (Table 2 shows both).
 2. **Number of pairs.** With r = 6 there are 3 pairs per task. (If r were odd, the last rep would be ignored by
    method A; if fewer than 2 pairs remained, method A would be marked not estimable and the class would be inconclusive.)
 3. **Missing units.** A pair is dropped for a task if either member is missing in *any* cell of the contrast. A task
    with exactly one usable pair enters with the pooled variance (1 df). A task with none is excluded from that contrast.
    All counts are reported (`pairs_dropped`, `pairs_unusable`).
 4. **Zero events.** The bound uses N = 24 × 3 = 72 disjoint pairs per cell, Bonferroni across the contrast's cells, and
-   is capped at 0.5 per cell. At r = 6 the resulting zero-event bound on theta is wider than delta (about ±0.12), so if no
-   disagreement occurs in any of the four theta cells, the result is necessarily *inconclusive*, never *precise bound*.
-   This is stated in advance. (We expect the E1 cells to show some disagreement through the env seeds, in which case this rule does not apply.)
+   is capped at 0.5 per cell. At r = 6 the resulting zero-event bound on theta is wider than delta, so if no
+   disagreement occurs in any of the four theta cells, the result is *inconclusive*. (The E1 cells are expected to
+   show disagreement through the env seeds; the more relevant degenerate case — inert load — is handled by §6.1.)
+   The §6.1 bound does **not** replace the zero-event interval: if no disagreement occurs in any of the four theta cells,
+   the (wider) zero-event interval is reported even if the S-discordance bound would be tighter. This is a deliberate,
+   conservative choice fixed before data.
 5. **Holm with non-estimable contrasts.** A contrast with an undefined p-value stays in the family of 5 and is never
    rejected; a zero-event contrast gets p = 1.
 6. **delta for the distance contrast:** the same 0.10.
@@ -129,14 +154,20 @@ unadjusted, together with the Holm decision.
 - The primary claim is never switched to a sensitivity method.
 
 ## 8. Preregistered load and integrity checks
-- **Realised S1 load,** reported next to theta: the share of focal calls whose median `/slots` sample is ≥ 2
-  processing slots, and the mean number of active slots, by E level and by first/second half of the episode's calls.
-  Acceptance (the same rule as calibration): loaded share ≥ 80% overall and in the second half, and E1−E0 mean-active
-  difference ≤ 0.25. If acceptance fails, theta is still reported, with the statement that the S manipulation was not
-  realised as specified; no informative-effect claim about S is then made.
-- **S0 control:** the share of S0 focal calls that see more than one processing slot (expected 0).
+- **Realised S1 load (scope: D0 cells),** computed by the frozen pipeline and reported next to theta
+  (`numbers.json` keys `load.accept.*`): the share of focal calls whose median `/slots` sample is ≥ 2 processing slots,
+  overall and in the second half of each episode's calls, and the mean number of active slots by E level.
+  Acceptance: loaded share ≥ 80% overall and in the second half, and |E1 − E0| mean-active difference ≤ 0.25.
+- **S0 control:** the share of D0·S0 focal calls that see more than one processing slot must be exactly 0.
+- If any acceptance item fails (`load.accept.all = false`), theta and all S contrasts are still reported, with the
+  statement that the S manipulation was not realised as specified (`claims.S_restricted = true`); no informative-effect
+  or precise-bound claim about S is then made. Server restarts during the block are logged (`runs/main/server_restarts.log`)
+  and the server flags hash is checked against the protocol value at start and after every restart.
 - **Integrity** (`make check-integrity BLOCK=main`): every unit present exactly once; seeds equal to the `H(...)`
-  recomputation; provenance constants uniform; clean git tree.
+  recomputation; model/server/config/domain constants uniform; every episode logged from a clean git tree. The git
+  commit may change between sessions of the multi-night main block (e.g. progress notes), but the analysis accepts the
+  block only if all recorded commits have identical code and configuration (`agentvar/`, `configs/`, `scripts/`,
+  `pyproject.toml`, `uv.lock`); otherwise it fails.
 
 ## 9. Exclusions, infrastructure errors, missing data
 - No episode is deleted. Every episode row is kept with its `outcome`.

@@ -72,6 +72,13 @@ CONTRASTS: dict[str, tuple[str, np.ndarray]] = {
     "SxD_E0": ("V", weights({"D1S1E0": 1.0, "D1S0E0": -1.0, "D0S1E0": -1.0, "D0S0E0": 1.0})),
     "theta_distance": ("distance", weights(THETA_SPEC)),
 }
+# S-difference brackets (S1 cell, S0 cell) of each S-involving contrast; used by the S-discordance bound.
+S_BRACKETS: dict[str, tuple[tuple[str, str], ...]] = {
+    "theta": (("D0S1E1", "D0S0E1"), ("D0S1E0", "D0S0E0")),
+    "S_D0E0": (("D0S1E0", "D0S0E0"),),
+    "SxD_E0": (("D1S1E0", "D1S0E0"), ("D0S1E0", "D0S0E0")),
+    "theta_distance": (("D0S1E1", "D0S0E1"), ("D0S1E0", "D0S0E0")),
+}
 PRIMARY = "theta"
 SECONDARY = ("S_D0E0", "E_D0S0", "D_S0E0", "SxD_E0", "theta_distance")
 
@@ -333,4 +340,73 @@ def holm(pvalues: dict[str, float], alpha: float = 0.05) -> dict[str, dict]:
         running = adj
         still = still and p <= alpha / (mfam - rank)
         out[k] = {"p": float(p), "p_holm": float(adj), "reject": bool(still), "rank": rank + 1}
+    return out
+
+
+# ----------------------------------------------------------------------------------- S-discordance bound
+
+
+def unit_s_diff(units: np.ndarray | Sequence, brackets: Sequence[tuple[str, str]]) -> np.ndarray:
+    """Per (task, bracket, rep): 1.0 if the S1 unit differs from the paired S0 unit (same task, rep, D, E), 0.0 if
+    identical, NaN if either is missing. ``units`` is the ``(n, 8, r)`` success array (NaN missing) or the
+    ``[task][cell][rep]`` action-sequence list (None missing)."""
+    if isinstance(units, np.ndarray):
+        out = []
+        for c1, c0 in brackets:
+            a, b = units[:, CELLS8.index(c1)], units[:, CELLS8.index(c0)]
+            out.append(np.where(np.isfinite(a) & np.isfinite(b), (a != b).astype(float), np.nan))
+        return np.stack(out, axis=1)
+    n, r = len(units), len(units[0][0])
+    d = np.full((n, len(brackets), r), np.nan)
+    for i in range(n):
+        for k, (c1, c0) in enumerate(brackets):
+            s1, s0 = units[i][CELLS8.index(c1)], units[i][CELLS8.index(c0)]
+            for j in range(r):
+                if s1[j] is not None and s0[j] is not None:
+                    d[i, k, j] = float(list(s1[j]) != list(s0[j]))
+    return d
+
+
+def s_discordance_counts(diff: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """``diff``: ``(..., n, B, r)`` from :func:`unit_s_diff`. Blocks = (task, disjoint rep pair (2j, 2j+1)) complete in
+    every bracket; a block is discordant if any of its 2·B unit comparisons differs. Returns (k, N)."""
+    half = diff.shape[-1] // 2
+    blk = diff[..., : 2 * half].reshape(*diff.shape[:-1], half, 2)  # (..., n, B, half, 2)
+    complete = np.isfinite(blk).all(axis=(-3, -1))  # (..., n, half)
+    disc = (np.nan_to_num(blk) > 0).any(axis=(-3, -1)) & complete  # (..., n, half)
+    return disc.sum(axis=(-2, -1)), complete.sum(axis=(-2, -1))
+
+
+def cp_upper(k: np.ndarray | int, n: np.ndarray | int, level: float = LEVEL) -> np.ndarray:
+    """One-sided Clopper–Pearson upper bound for k/N (k=0: 1-alpha^(1/N); k=N or N=0: 1)."""
+    k, n = np.asarray(k, dtype=float), np.asarray(n, dtype=float)
+    alpha = 1.0 - level
+    with np.errstate(divide="ignore", invalid="ignore"):
+        u = stats.beta.ppf(level, k + 1, np.maximum(n - k, 1))
+        u = np.where(k == 0, 1.0 - alpha ** (1.0 / np.maximum(n, 1)), u)
+    return np.where((n == 0) | (k >= n), 1.0, u)
+
+
+def s_discordance(diff: np.ndarray, level: float = LEVEL) -> dict:
+    """k, N and the bound ``|contrast| <= c·U`` (c = number of brackets): a non-discordant block has every bracket's
+    pair statistic difference exactly 0 and each lies in [-1, 1]; blocks are independent, and for heterogeneous
+    block probabilities the CP bound on the mean holds (product inequality for k = 0)."""
+    k, n_blocks = s_discordance_counts(diff)
+    c = diff.shape[-2]
+    u = float(cp_upper(k, n_blocks, level))
+    return {"k": int(k), "N": int(n_blocks), "brackets": c, "U": u, "bound": c * u}
+
+
+def apply_s_discordance(a: dict, disc: dict) -> dict:
+    """Replace a degenerate (zero-width) method-A interval by ``[-bound, bound]``; other branches unchanged."""
+    out = dict(a)
+    out["s_discordance"] = disc
+    out["s_discordance_bound"] = False
+    if a.get("degenerate") and not a.get("zero_event"):
+        b = disc["bound"]
+        out.update(low=-b, high=b, degenerate=False, s_discordance_bound=True)
+        out["note"] = (
+            f"method A zero-width (S1 runs reproduce S0 runs); S-discordance bound used: k={disc['k']} discordant of "
+            f"N={disc['N']} (task, rep-pair) blocks, |contrast| <= {disc['brackets']} x {disc['U']:.4f} = {b:.4f}"
+        )
     return out

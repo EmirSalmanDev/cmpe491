@@ -51,7 +51,7 @@ def write_block(
     infra_then_ok: set[tuple[int, int, int]] = frozenset(),
     mutate: Any = None,
 ) -> Path:
-    """success: (n_tasks, 8, r) 0/1. seqs: [task][cell][rep] list of action strings (default: one action
+    """success: (n_tasks, 8, r) 0/1. seqs: [task][cell][rep] list of action strings (default: two actions
     "ok"/"bad" by outcome). Unit sets use (task index, cell index, rep) tuples."""
     d.mkdir(parents=True, exist_ok=True)
     n, _, r = success.shape
@@ -66,7 +66,7 @@ def write_block(
                 if u in drop:
                     continue
                 s = bool(success[i, c, rep])
-                seq = seqs[i][c][rep] if seqs is not None else ["ok" if s else "bad"]
+                seq = seqs[i][c][rep] if seqs is not None else (["ok", "ok"] if s else ["bad", "bad"])
                 attempts = []
                 if u in infra_only:
                     attempts = [("infra_error", 0), ("infra_error", 1), ("infra_error", 2)]

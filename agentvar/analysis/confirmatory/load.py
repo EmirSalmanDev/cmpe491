@@ -9,15 +9,20 @@ Unit = (task_id, cell, rep). Rules (preregistered):
   ``missing_units`` / ``n.units_missing`` (``infra_error_final`` = only infra_error rows; ``not_run`` = no rows).
   Missing units are never silently dropped: downstream code sees NaN for them and counts what it cannot use.
 * Integrity assertions (raise :class:`IntegrityError`): one domain; ``schema_version == 2`` on every row;
-  ``config_hash``, ``git_sha``, ``model``, ``server`` uniform; env/bg seeds equal ``episode_seeds`` and every step's
+  ``config_hash``, ``model``, ``server`` uniform; ``git_sha``: any ``-dirty`` sha fails; several shas are accepted
+  only if ``git diff --quiet <a> <b> -- agentvar configs scripts pyproject.toml uv.lock`` holds for every pair
+  (recorded as ``provenance.git_shas`` and ``provenance.code_identical``), otherwise the block fails;
+  env/bg seeds equal ``episode_seeds`` and every step's
   ``decode_call`` equals ``decode_seed`` (CRN); no unexpected units.
 """
 
 from __future__ import annotations
 
 import json
+import subprocess
 from collections import Counter
 from dataclasses import dataclass, field
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +41,39 @@ CELLS8: tuple[str, ...] = (
     "D1S0E1",
     "D1S1E1",
 )
-UNIFORM_FIELDS = ("config_hash", "git_sha", "model", "server")
+UNIFORM_FIELDS = ("config_hash", "model", "server")
+CODE_PATHS = ("agentvar", "configs", "scripts", "pyproject.toml", "uv.lock")
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def code_identical(sha_a: str, sha_b: str, repo: Path = REPO_ROOT) -> bool:
+    """True iff ``git diff --quiet a b -- agentvar configs scripts pyproject.toml uv.lock`` succeeds (exit 0).
+    Unknown commits or any git error count as not identical."""
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(repo), "diff", "--quiet", sha_a, sha_b, "--", *CODE_PATHS],
+            capture_output=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return res.returncode == 0
+
+
+def check_git_shas(shas: set[str], repo: Path = REPO_ROOT) -> tuple[list[str], bool, str | None]:
+    """Preregistered git rule: any '-dirty' sha fails; several shas are accepted only if code/config are identical
+    between every pair. Returns (sorted shas, code_identical, issue or None)."""
+    ordered = sorted(shas)
+    dirty = [x for x in ordered if str(x).endswith("-dirty")]
+    if dirty:
+        return ordered, False, f"dirty git_sha in data: {dirty}"
+    if len(ordered) == 1:
+        return ordered, True, None
+    bad = [(a, b) for a, b in combinations(ordered, 2) if not code_identical(a, b, repo)]
+    if bad:
+        return ordered, False, f"git_sha not uniform and code/config differ between {bad[0][0][:10]}..{bad[0][1][:10]}"
+    return ordered, True, None
 
 
 class IntegrityError(RuntimeError):
@@ -133,6 +170,12 @@ def load_block(path: str | Path, *, check_seeds: bool = True) -> Block:
         if len(vals) != 1:
             issues.append(f"{f} not uniform ({len(vals)} values)")
         prov[f] = json.loads(sorted(vals)[0])
+    shas, same_code, sha_issue = check_git_shas({str(r.get("git_sha")) for r in rows})
+    if sha_issue:
+        issues.append(sha_issue)
+    prov["git_sha"] = shas[0] if len(shas) == 1 else ",".join(shas)
+    prov["git_shas"] = shas
+    prov["code_identical"] = same_code
 
     if check_seeds:
         bad = 0

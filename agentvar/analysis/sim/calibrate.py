@@ -25,6 +25,14 @@ Design
 * Seeds: replicate j data ``H("calib","sim",scenario,r,coupling,j,0)``; method C bootstrap ``...,j,1``;
   task bootstrap ``...,j,2``. Bootstrap B = 500 by default (runtime), documented in the output.
 
+Inert-load scenarios (``inert_load``, Phase 5 review H1)
+-------------------------------------------------------
+Greedy-like panel under CRN: E0 cells deterministic (success iff b >= 0.5), E1 cells Bernoulli(b) with a shared U
+per (task, rep), S1 outcomes = S0 outcomes XOR Bernoulli(f) for f in {0 (exact inert load), 0.01, 0.05}. Method A
+alone is zero-width whenever no S1 unit differs from S0 (f = 0); ``A_S`` applies the preregistered S-discordance
+rule (``contrasts.apply_s_discordance``). ``A_S`` is also reported in every main scenario; the selection rule below
+is unchanged (it was written before the review).
+
 Recommendation rule (``recommend``)
 -----------------------------------
 For each r, among the primary candidates A, B, C (the task bootstrap is sensitivity-only and never eligible):
@@ -47,6 +55,7 @@ from pathlib import Path
 import numpy as np
 from scipy import optimize
 
+from agentvar.analysis.confirmatory import contrasts as C
 from agentvar.analysis.confirmatory import intervals as iv
 from agentvar.analysis.confirmatory.metrics import true_theta
 from agentvar.seeds import H
@@ -58,6 +67,8 @@ COUPLINGS = ("crn", "indep")
 DELTAS = (0.05, 0.10)
 COVERAGE_MIN = 0.93
 PRIMARY_CANDIDATES = ("A", "B", "C")
+SIM_METHODS = ("A", "A_S", "B", "C", "TB")  # A_S = method A + S-discordance rule (preregistered primary procedure)
+INERT_FLIPS = {"inert": 0.0, "flip_0.01": 0.01, "flip_0.05": 0.05}
 MAIN_EFFECTS = {"main": (0.10, 0.30), "rare_mixed": (0.02, 0.05), "rare_extreme": (0.02, 0.05)}
 
 
@@ -166,6 +177,8 @@ def run_config(p: np.ndarray, th: float, r: int, coupling: str, scen: str, n_sim
     pa, la, ha, _ = iv.method_a_batch(xs)
     pb, lb, hb = iv.method_b_batch(xs)
     out["A"] = np.stack([pa, la, ha])
+    la_s, ha_s, used = a_with_s_rule(xs, la, ha, zero)
+    out["A_S"] = np.stack([pa, la_s, ha_s])
     out["B"] = np.stack([pb, lb, hb])
     for m, k in (("C", 1), ("TB", 2)):
         res = [
@@ -193,7 +206,73 @@ def run_config(p: np.ndarray, th: float, r: int, coupling: str, scen: str, n_sim
             row[f"p_precise_d{d:.2f}"] = float(prec.mean())
             row[f"p_inconclusive_d{d:.2f}"] = float((~excl & ~prec).mean())
         summary[m] = row
+    summary["A_S"]["p_s_bound_used"] = float(used.mean())
     return summary
+
+
+def a_with_s_rule(xs: np.ndarray, lo: np.ndarray, hi: np.ndarray, zero: np.ndarray) -> tuple[np.ndarray, ...]:
+    """Method A + S-discordance rule for a batch ``(S, n, 4, r)`` in THETA_CELLS order: where A is zero-width
+    (and not a zero-event bound) the interval becomes ``[-2U, 2U]`` with U the one-sided CP bound on the share of
+    S-discordant (task, rep-pair) blocks (brackets S1E1-S0E1 and S1E0-S0E0)."""
+    diff = (xs[:, :, [3, 1], :] != xs[:, :, [2, 0], :]).astype(float)
+    k, n_blocks = C.s_discordance_counts(diff)
+    bound = 2.0 * C.cp_upper(k, n_blocks)
+    used = np.isclose(lo, hi) & ~zero
+    return np.where(used, -bound, lo), np.where(used, bound, hi), used
+
+
+def inert_cells(b: np.ndarray, f: float) -> np.ndarray:
+    """Greedy-like inert-load panel (THETA_CELLS order): E0 deterministic (1[b >= 0.5]), E1 Bernoulli(b); S1 cell
+    outcomes = S0 outcomes XOR Bernoulli(f), so the S1 marginal is p(1-f) + (1-p)f (f = 0: S1 == S0 exactly)."""
+    p00 = (b >= 0.5).astype(float)
+    p01 = b.astype(float)
+
+    def flip(p: np.ndarray) -> np.ndarray:
+        return p * (1 - f) + (1 - p) * f
+
+    return np.stack([p00, flip(p00), p01, flip(p01)], axis=1)
+
+
+def simulate_inert(b: np.ndarray, r: int, f: float, seed: int) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    n = b.shape[0]
+    u = rng.random((n, r))
+    x = np.empty((n, 4, r), dtype=bool)
+    x[:, 0] = u < (b >= 0.5)[:, None]
+    x[:, 2] = u < b[:, None]
+    flips = rng.random((n, 2, r)) < f
+    x[:, 1] = x[:, 0] ^ flips[:, 0]
+    x[:, 3] = x[:, 2] ^ flips[:, 1]
+    return x
+
+
+def run_inert(b: np.ndarray, r: int, name: str, f: float, n_sim: int) -> dict:
+    """Inert-load scenarios (CRN only): method A without and with the S-discordance rule."""
+    th = true_theta(inert_cells(b, f))
+    xs = np.stack([simulate_inert(b, r, f, H("calib", "sim", f"inert_{name}", r, "crn", j, 0)) for j in range(n_sim)])
+    zero = iv._zero_event_mask(xs)
+    _, la, ha, _ = iv.method_a_batch(xs)
+    la_s, ha_s, used = a_with_s_rule(xs, la, ha, zero)
+    out: dict = {"true_theta": th, "flip_prob": f}
+    for m, lo, hi in (("A", la, ha), ("A_S", la_s, ha_s)):
+        degen = np.isclose(lo, hi) & ~zero
+        excl = ((lo > 0) | (hi < 0)) & ~degen
+        cov = (lo <= th + 1e-12) & (th - 1e-12 <= hi)
+        row = {
+            "coverage": float(cov.mean()),
+            "coverage_mcse": float(np.sqrt(cov.mean() * (1 - cov.mean()) / n_sim)),
+            "median_width": float(np.median(hi - lo)),
+            "p_informative": float(excl.mean()),
+            "p_zero_event": float(zero.mean()),
+            "p_degenerate": float(degen.mean()),
+        }
+        for d in DELTAS:
+            prec = (lo >= -d) & (hi <= d) & ~excl & ~degen
+            row[f"p_precise_d{d:.2f}"] = float(prec.mean())
+            row[f"p_inconclusive_d{d:.2f}"] = float((~excl & ~prec).mean())
+        out[m] = row
+    out["A_S"]["p_s_bound_used"] = float(used.mean())
+    return out
 
 
 def recommend(results: dict, scenarios: dict) -> dict:
@@ -264,7 +343,7 @@ def write_markdown(path: Path, payload: dict) -> None:
     ]
     for r in RS:
         for t in TARGETS:
-            for m in iv.METHODS:
+            for m in SIM_METHODS:
                 q = res["crn"][f"r{r}"]["main"][tkey(t)][m]
                 lines.append(
                     f"| {r} | {t:+.2f} | {m} | {q['coverage']:.3f} | {q['median_width']:.3f} | {q['p_informative']:.3f}"
@@ -274,13 +353,13 @@ def write_markdown(path: Path, payload: dict) -> None:
         "",
         "## Minimum coverage over thetas, by panel and coupling",
         "",
-        "| coupling | r | panel | A | B | C | TB |",
-        "|---|---|---|---|---|---|---|",
+        "| coupling | r | panel | A | A_S | B | C | TB |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for c in COUPLINGS:
         for r in RS:
             for pn in res[c][f"r{r}"]:
-                mins = [min(res[c][f"r{r}"][pn][tk][m]["coverage"] for tk in res[c][f"r{r}"][pn]) for m in iv.METHODS]
+                mins = [min(res[c][f"r{r}"][pn][tk][m]["coverage"] for tk in res[c][f"r{r}"][pn]) for m in SIM_METHODS]
                 lines.append(f"| {c} | {r} | {pn} | " + " | ".join(f"{v:.3f}" for v in mins) + " |")
     lines += [
         "",
@@ -324,6 +403,25 @@ def write_markdown(path: Path, payload: dict) -> None:
             f" median width at theta=0 {mi['median_width_theta0']:.3f}; episodes {q['episodes_main']}."
             + (f" WARNING: {q['warning']}." if q["warning"] else "")
         )
+    lines += [
+        "",
+        "## Inert-load scenarios (CRN; E0 deterministic, E1 Bernoulli(b), S1 = S0 XOR Bernoulli(f))",
+        "",
+        "A_S = method A + S-discordance rule (zero-width A interval -> [-2U, 2U], U = one-sided CP bound on the",
+        "share of S-discordant (task, rep-pair) blocks). Keys: `inert_load.r<r>.<scenario>.<A|A_S>.*`.",
+        "",
+        "| r | scenario | true theta | method | cover | med width | P(inf) | P(prec .10) | P(inconcl .10) | P(bound) |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in RS:
+        for sn, d in payload["inert_load"][f"r{r}"].items():
+            for m in ("A", "A_S"):
+                q = d[m]
+                lines.append(
+                    f"| {r} | {sn} | {d['true_theta']:+.4f} | {m} | {q['coverage']:.3f} | {q['median_width']:.3f} |"
+                    f" {q['p_informative']:.3f} | {q['p_precise_d0.10']:.3f} | {q['p_inconclusive_d0.10']:.3f} |"
+                    f" {q.get('p_s_bound_used', 0.0):.3f} |"
+                )
     unreach = [f"{pn}/{tk}" for pn, d in payload["scenarios"].items() for tk, s in d.items() if not s["reachable"]]
     lines += ["", f"Unreachable targets (clamped, achieved theta used): {', '.join(unreach) or 'none'}.", ""]
     path.write_text("\n".join(lines))
@@ -372,6 +470,11 @@ def main(argv: list[str] | None = None) -> dict:
                     )
                 print(f"done {c} r={r} {pn} ({time.time() - t0:.0f}s)", flush=True)
 
+    inert: dict = {}
+    for r in RS:
+        inert[f"r{r}"] = {name: run_inert(base, r, name, f, args.n_sim) for name, f in INERT_FLIPS.items()}
+        print(f"done inert r={r} ({time.time() - t0:.0f}s)", flush=True)
+
     payload = {
         "label": label,
         "panel_source": source,
@@ -384,11 +487,15 @@ def main(argv: list[str] | None = None) -> dict:
             "couplings": list(COUPLINGS),
             "main_effects": MAIN_EFFECTS,
             "coverage_min": COVERAGE_MIN,
-            "seed_scheme": "H('calib','sim',scenario,r,coupling,replicate,{0:data,1:C,2:TB})",
+            "seed_scheme": (
+                "H('calib','sim',scenario,r,coupling,replicate,{0:data,1:C,2:TB}); inert: scenario=inert_<name>"
+            ),
+            "inert_flips": INERT_FLIPS,
         },
         "panels": {pn: b.round(6).tolist() for pn, b in panels.items()},
         "scenarios": scenarios,
         "results": results,
+        "inert_load": inert,
     }
     payload["recommendation"] = recommend(results, scenarios)
     payload["runtime_s"] = round(time.time() - t0, 1)

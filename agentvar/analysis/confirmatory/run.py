@@ -2,7 +2,9 @@
 
     uv run python -m agentvar.analysis.confirmatory.run --data runs/<block> --out results[/<suffix>]
 
-Preregistered settings: primary theta on V, method A, level 0.95, delta 0.10, Holm (alpha 0.05) over the five
+Preregistered settings: primary theta on V, method A (estimate of record = disjoint-pair estimate ``.point``; the
+all-pairs U-statistic is ``.point_allpairs``) with the S-discordance bound replacing a degenerate zero-width A
+interval for S-involving contrasts, level 0.95, delta 0.10, Holm (alpha 0.05) over the five
 secondary contrasts (CIs unadjusted). Sensitivity: C and task bootstrap for theta and theta_distance, B for
 theta. Deterministic: bootstrap seeds are ``H(seed_domain, "sim", "analysis", method, contrast)`` with
 ``seed_domain = "main"`` for main-domain data and ``"calib"`` for any other domain (pilot, synthetic, ...), so the
@@ -44,7 +46,9 @@ def analyze(block: Block, *, level: float = iv.LEVEL, delta: float = DELTA, n_bo
     """Return (flat numbers, nested details)."""
     sd = seed_domain(block.domain)
     x = block.array("success")
-    mats = {"V": C.success_pair_matrix(x), "distance": C.distance_pair_matrix(block.sequences())}
+    seqs = block.sequences()
+    units = {"V": x, "distance": seqs}
+    mats = {"V": C.success_pair_matrix(x), "distance": C.distance_pair_matrix(seqs)}
     cvals = {k: C.cell_values(m) for k, m in mats.items()}
     num: dict[str, Any] = {
         "meta.domain": block.domain,
@@ -80,12 +84,18 @@ def analyze(block: Block, *, level: float = iv.LEVEL, delta: float = DELTA, n_bo
         point, per_task = C.contrast_point(cvals[stat], w)
         cap = C.CELL_MAX[stat]
         a = C.method_a(m, w, level, cap)
-        a["class"] = classify_result(a, delta)
         k = f"contrast.{name}"
+        if name in C.S_BRACKETS:
+            disc = C.s_discordance(C.unit_s_diff(units[stat], C.S_BRACKETS[name]), level)
+            a = C.apply_s_discordance(a, disc)
+            num.update({f"{k}.s_discordance.{f}": disc[f] for f in ("k", "N", "bound")})
+            # result-dict flag s_discordance_bound -> numbers key .s_discordance.used (".bound" is the bound value)
+            num[f"{k}.s_discordance.used"] = a["s_discordance_bound"]
+        a["class"] = classify_result(a, delta)
         num.update({
             f"{k}.statistic": stat,
-            f"{k}.point": point,
-            f"{k}.point_pairs": a["point_pairs"],
+            f"{k}.point": a["point_pairs"],
+            f"{k}.point_allpairs": point,
             f"{k}.ci_low": a["low"],
             f"{k}.ci_high": a["high"],
             f"{k}.se": a["se"],
@@ -125,7 +135,23 @@ def analyze(block: Block, *, level: float = iv.LEVEL, delta: float = DELTA, n_bo
     num["holm.family"] = ",".join(C.SECONDARY)
     num["holm.n_rejected"] = sum(h["reject"] for h in hres.values())
 
-    for f in ("point", "point_pairs", "ci_low", "ci_high", "se", "df", "p", "class", "zero_event", "estimable", "note"):
+    for f in (
+        "point",
+        "point_allpairs",
+        "ci_low",
+        "ci_high",
+        "se",
+        "df",
+        "p",
+        "class",
+        "zero_event",
+        "estimable",
+        "note",
+        "s_discordance.used",
+        "s_discordance.k",
+        "s_discordance.N",
+        "s_discordance.bound",
+    ):
         num[f"theta.{f}"] = num[f"contrast.theta.{f}"]
     num["classification"] = num["theta.class"]
 
@@ -138,6 +164,9 @@ def analyze(block: Block, *, level: float = iv.LEVEL, delta: float = DELTA, n_bo
 
     ev = load_evidence(block)
     for sc, groups in ev.items():
+        if sc == "accept":
+            num.update({f"load.accept.{k}": v for k, v in groups.items()})
+            continue
         for g, vals in groups.items():
             num.update({f"load.{sc}.{g}.{k}": v for k, v in vals.items()})
     details["load_evidence"] = ev
