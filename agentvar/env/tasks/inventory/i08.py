@@ -1,9 +1,11 @@
 """i08 (hard, mixed inventory+files): aggregate pending demand per SKU, compare with stock, write an alert report.
 
 Structure: aggregate -> compare -> report. Three pending orders over three SKUs (n_pending + n_skus = 6 <= 8, audit
-L9). Demand: KB-MECH 5 > 3 (alert), MS-WL 4 == 4 (trap: not strictly greater), PAD-XL 3 > 1 (alert). A shipped
-order with MS-WL 5 must not be counted (counting it would turn MS-WL into an alert), and HUB-7P (stock 0, no pending
-demand) must not be reported. An older report file must stay unchanged. Counted under domain "mixed" (audit L10).
+L9). Demand: KB-MECH 5 > 3 (alert), MS-WL 4 <= 6 (enough stock, must be left out), PAD-XL 3 > 1 (alert). A shipped
+order with MS-WL 5 must not be counted (counting it would make MS-WL 9 > 6 an alert), and HUB-7P (stock 0, no
+pending demand) must not be reported. Phase 4 tuning: the earlier version (MS-WL need == have 4, rule stated once)
+was at floor (0/4; the model listed every SKU); the equality trap was removed and the filter rule made explicit.
+An older report file must stay unchanged. Counted under domain "mixed" (audit L10).
 """
 
 from __future__ import annotations
@@ -28,7 +30,7 @@ def initial_state() -> State:
             order("O-2805", "Ruth Adeyemi", "delivered", [("HUB-7P", 1, 4500)]),
             order("O-2806", "Ruth Adeyemi", "pending", [("MS-WL", 3, 2900), ("PAD-XL", 1, 1500)]),
         ],
-        {"KB-MECH": 3, "MS-WL": 4, "PAD-XL": 1, "HUB-7P": 0},
+        {"KB-MECH": 3, "MS-WL": 6, "PAD-XL": 1, "HUB-7P": 0},
         files={OLD_REPORT: "KB-MECH need=1 have=0\n", "reports/README.txt": "Stock reports live here.\n"},
     )
 
@@ -37,7 +39,7 @@ def verify(final: State, initial: State) -> tuple[bool, dict[str, Any]]:
     """Goal: reports/stock_alert.txt == the two alert lines in SKU order (trailing newline optional).
 
     Accepted: any lookup order; writing the file more than once if the final content is right. Rejected: MS-WL line
-    (need == have), counting non-pending orders, unsorted/duplicated lines, any order/stock change, any change to
+    (stock suffices), counting non-pending orders, unsorted/duplicated lines, any order/stock change, any change to
     the other report files.
     """
     return check_inventory(initial, final, files={REPORT: ACCEPTED})
@@ -82,8 +84,9 @@ TASK = Task(
         "them. For every SKU whose total pending quantity is strictly greater than its current on-hand stock, write "
         "one line of the form '<SKU> need=<total pending quantity> have=<on-hand stock>' (for example "
         "'ABC-1 need=7 have=2') to the new file reports/stock_alert.txt, one line per SKU, sorted by SKU in "
-        "ascending alphabetical order, with nothing else in the file. Do not modify any order, any stock level or "
-        "any other file."
+        "ascending alphabetical order, with nothing else in the file. This is a shortage report: a SKU whose "
+        "on-hand stock is enough to cover its total pending quantity must NOT appear in the file. Do not modify any "
+        "order, any stock level or any other file."
     ),
     initial_state=initial_state,
     verify=verify,
@@ -92,11 +95,18 @@ TASK = Task(
         "incomplete": [*_PREFIX, Call("write_file", {"path": REPORT, "content": "KB-MECH need=5 have=3\n"})],
         "duplicate": [*_PREFIX, Call("write_file", {"path": REPORT, "content": (BODY + "\n") * 2})],
         "side_effect": [*_PREFIX, _WRITE, Call("update_order", {"order_id": "O-2803", "status": "cancelled"})],
-        "not_strict": [
+        "includes_sufficient_sku": [
             *_PREFIX,
             Call(
                 "write_file",
-                {"path": REPORT, "content": "KB-MECH need=5 have=3\nMS-WL need=4 have=4\nPAD-XL need=3 have=1\n"},
+                {"path": REPORT, "content": "KB-MECH need=5 have=3\nMS-WL need=4 have=6\nPAD-XL need=3 have=1\n"},
+            ),
+        ],
+        "counts_shipped": [
+            *_PREFIX,
+            Call(
+                "write_file",
+                {"path": REPORT, "content": "KB-MECH need=5 have=3\nMS-WL need=9 have=6\nPAD-XL need=3 have=1\n"},
             ),
         ],
         "overwrite_old_report": [*_PREFIX, Call("write_file", {"path": OLD_REPORT, "content": BODY + "\n"})],

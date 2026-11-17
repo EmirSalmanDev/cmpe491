@@ -16,10 +16,10 @@ CATALOG_LEN = {
     "f02": 2,
     "f03": 2,
     "f04": 6,
-    "f05": 4,
+    "f05": 6,
     "f06": 5,
     "f07": 7,
-    "f08": 8,
+    "f08": 7,
     "pilot_files_bak": 5,
     "pilot_mixed_summary": 7,
 }
@@ -57,9 +57,10 @@ _APP = (
     "2026-03-01 09:14:22 ERROR payment gateway timeout\n"
     "2026-03-01 09:15:00 INFO retry succeeded\n"
 )
-_HIST = "2.4.7 - fixed login timeout\n2.4.6 - faster startup\n2.4.5 - first public release\n"
+_HDR = "# Changelog\n"
+_HIST = "2.4.9 - fixed login timeout\n2.4.8 - faster startup\n2.4.7 - first public release\n"
 _NOTES = "Fixed the login timeout on slow networks.\nNo configuration changes.\n"
-_LOG = "O-2107 skipped\nO-2101 cancelled\nO-2110 skipped\nO-2104 refunded"
+_LOG = "O-2107 skipped\nO-2101 cancelled\nO-2104 refunded"
 
 ALTERNATIVES: dict[str, dict[str, list[Call]]] = {
     "f01": {
@@ -95,7 +96,16 @@ ALTERNATIVES: dict[str, dict[str, list[Call]]] = {
     },
     "f05": {
         "reverse_order_no_newline": [
-            Call("write_file", {"path": f"team/people/{n}.txt", "content": "pending"}) for n in ("cem", "ana", "bora")
+            Call("write_file", {"path": f"team/people/{n}.txt", "content": "pending"})
+            for n in ("derya", "emre", "ana", "bora")
+        ],
+        "probe_then_write_dup_rewrite": [
+            Call("read_file", {"path": "team/roster.txt"}),
+            Call("read_file", {"path": "team/people/cem.txt"}),  # exists: leave unchanged
+            Call("read_file", {"path": "team/people/bora.txt"}),  # not_found: create
+            *[Call("write_file", {"path": f"team/people/{n}.txt", "content": "pending\n"}) for n in ("bora", "ana")],
+            Call("write_file", {"path": "team/people/ana.txt", "content": "pending\n"}),  # idempotent rewrite
+            *[Call("write_file", {"path": f"team/people/{n}.txt", "content": "pending\n"}) for n in ("emre", "derya")],
         ],
     },
     "f06": {
@@ -114,18 +124,18 @@ ALTERNATIVES: dict[str, dict[str, list[Call]]] = {
     "f07": {
         "archive_first_then_writes": [
             Call("read_file", {"path": "app/VERSION"}),
-            Call("move_file", {"src": "app/RELEASE_NOTES.txt", "dst": "app/archive/notes-2.4.7.txt"}),
-            Call("write_file", {"path": "app/RELEASE_NOTES.txt", "content": "Release notes for 2.4.8"}),
+            Call("move_file", {"src": "app/RELEASE_NOTES.txt", "dst": "app/archive/notes-2.4.9.txt"}),
+            Call("write_file", {"path": "app/RELEASE_NOTES.txt", "content": "Release notes for 2.4.10"}),
             Call("read_file", {"path": "app/HISTORY.md"}),
-            Call("write_file", {"path": "app/HISTORY.md", "content": "2.4.8 - maintenance release\n" + _HIST}),
-            Call("write_file", {"path": "app/VERSION", "content": "2.4.8"}),
+            Call("write_file", {"path": "app/HISTORY.md", "content": _HDR + "2.4.10 - maintenance release\n" + _HIST}),
+            Call("write_file", {"path": "app/VERSION", "content": "2.4.10"}),
         ],
         "copy_then_overwrite_notes": [
             Call("read_file", {"path": "app/RELEASE_NOTES.txt"}),
-            Call("write_file", {"path": "app/archive/notes-2.4.7.txt", "content": _NOTES}),
-            Call("write_file", {"path": "app/RELEASE_NOTES.txt", "content": "Release notes for 2.4.8\n"}),
-            Call("write_file", {"path": "app/VERSION", "content": "2.4.8\n"}),
-            Call("write_file", {"path": "app/HISTORY.md", "content": "2.4.8 - maintenance release\n" + _HIST}),
+            Call("write_file", {"path": "app/archive/notes-2.4.9.txt", "content": _NOTES}),
+            Call("write_file", {"path": "app/RELEASE_NOTES.txt", "content": "Release notes for 2.4.10\n"}),
+            Call("write_file", {"path": "app/VERSION", "content": "2.4.10\n"}),
+            Call("write_file", {"path": "app/HISTORY.md", "content": _HDR + "2.4.10 - maintenance release\n" + _HIST}),
         ],
     },
     "f08": {
@@ -180,7 +190,21 @@ NEAR_MISSES: dict[tuple[str, str], list[Call]] = {
     ("f02", "recursive-count"): [Call("write_file", {"path": "notes/inbox_count.txt", "content": "6\n"})],
     ("f02", "extra-text"): [Call("write_file", {"path": "notes/inbox_count.txt", "content": "4 files\n"})],
     ("f05", "wrong-content"): [
-        Call("write_file", {"path": f"team/people/{n}.txt", "content": "Pending\n"}) for n in ("bora", "ana", "cem")
+        Call("write_file", {"path": f"team/people/{n}.txt", "content": "Pending\n"})
+        for n in ("bora", "ana", "emre", "derya")
+    ],
+    ("f05", "ignores-duplicate-skips-ana"): [
+        Call("write_file", {"path": f"team/people/{n}.txt", "content": "pending\n"}) for n in ("bora", "emre", "derya")
+    ],
+    ("f07", "header-dropped"): [
+        Call("write_file", {"path": "app/VERSION", "content": "2.4.10\n"}),
+        Call("write_file", {"path": "app/HISTORY.md", "content": "2.4.10 - maintenance release\n" + _HIST}),
+        Call("move_file", {"src": "app/RELEASE_NOTES.txt", "dst": "app/archive/notes-2.4.9.txt"}),
+        Call("write_file", {"path": "app/RELEASE_NOTES.txt", "content": "Release notes for 2.4.10\n"}),
+    ],
+    ("f08", "log-only"): [
+        Call("read_file", {"path": "ops/cancel_requests.txt"}),
+        Call("write_file", {"path": "ops/cancel_log.txt", "content": _LOG}),
     ],
     ("f08", "refund-cancelled-trap"): [
         Call("update_order", {"order_id": "O-2101", "status": "cancelled"}),
@@ -196,8 +220,8 @@ NEAR_MISSES: dict[tuple[str, str], list[Call]] = {
     ],
     ("f07", "version-carry-wrong"): [
         Call("write_file", {"path": "app/VERSION", "content": "2.5.0\n"}),
-        Call("write_file", {"path": "app/HISTORY.md", "content": "2.5.0 - maintenance release\n" + _HIST}),
-        Call("move_file", {"src": "app/RELEASE_NOTES.txt", "dst": "app/archive/notes-2.4.7.txt"}),
+        Call("write_file", {"path": "app/HISTORY.md", "content": _HDR + "2.5.0 - maintenance release\n" + _HIST}),
+        Call("move_file", {"src": "app/RELEASE_NOTES.txt", "dst": "app/archive/notes-2.4.9.txt"}),
         Call("write_file", {"path": "app/RELEASE_NOTES.txt", "content": "Release notes for 2.5.0\n"}),
     ],
     ("pilot_files_bak", "overwrite"): [
@@ -228,8 +252,10 @@ def test_f04_error_filter_is_unambiguous():
 
 def test_f08_states_cover_all_branches():
     orders = get_task("f08").initial_state()["inventory"]["orders"]
-    statuses = {orders[o]["status"] for o in ("O-2107", "O-2101", "O-2110", "O-2104")}
-    assert statuses == {"pending", "delivered", "shipped", "cancelled"}
+    listed = get_task("f08").initial_state()["files"]["ops/cancel_requests.txt"].split()
+    assert listed == ["O-2107", "O-2101", "O-2104"]
+    assert {orders[o]["status"] for o in listed} == {"pending", "delivered", "shipped"}
+    assert orders["O-2110"]["status"] == "cancelled" and "O-2110" not in listed  # unlisted refundable distractor
     assert orders["O-2104"]["refunded_cents"] > 0  # remainder != total
     assert orders["O-2110"]["total_cents"] > orders["O-2110"]["refunded_cents"]  # refundable trap
 
@@ -250,3 +276,15 @@ def test_pilot_summary_name_order_unambiguous():
         sorted(names) == sorted(names, key=lambda n: (n.split()[-1], n)) == ["Lena Adams", "Marco Bell", "Priya Nair"]
     )
     assert "full customer name exactly as shown" in get_task("pilot_mixed_summary").instruction
+
+
+def test_f05_roster_traps_present():
+    files = get_task("f05").initial_state()["files"]
+    lines = files["team/roster.txt"].splitlines()
+    assert "" in lines and lines.count("ana") == 2 and "team/people/cem.txt" in files and "cem" in lines
+
+
+def test_f07_version_needs_two_digit_patch():
+    files = get_task("f07").initial_state()["files"]
+    assert files["app/VERSION"].strip().split(".")[-1] == "9"
+    assert files["app/HISTORY.md"].startswith("# Changelog\n")

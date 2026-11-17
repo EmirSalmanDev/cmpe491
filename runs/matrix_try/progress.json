@@ -1,0 +1,12 @@
+{
+ "time": "2026-11-17T10:23:14",
+ "done": 2,
+ "total": 2,
+ "remaining": 0,
+ "per_cell_done": {
+  "D0S0E0": 1,
+  "D1S1E1": 1
+ },
+ "infra_error_final": [],
+ "eta_min": 0.0
+}

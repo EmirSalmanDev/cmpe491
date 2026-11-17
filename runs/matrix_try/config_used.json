@@ -1,0 +1,36 @@
+{
+ "config_path": "/private/tmp/claude-501/-Users-emir-Desktop-4-S-n-f-PC-bitirme-Bitirme/f1916fc0-cc24-4604-9fad-ea339b2491e5/scratchpad/mtry.yaml",
+ "config_hash": "a9d265c51cefc44d52889d826c12aa56311334948c6586612455a1d3869ff20c",
+ "git_sha": "e94ba8eb66bf3d5adc3e2c7962668cb592a55097-dirty",
+ "config": {
+  "name": "matrix_try",
+  "domain": "calib",
+  "model": {
+   "name": "Qwen3-4B-Instruct-2507",
+   "file": "models/Qwen_Qwen3-4B-Instruct-2507-Q8_0.gguf",
+   "file_sha256": "260b5b5b6ad73e44df81a43ea1f5c11c37007b6bac18eb3cd2016e8667c19662",
+   "quant": "Q8_0"
+  },
+  "server": {
+   "url": "http://127.0.0.1:8080",
+   "commit": "dd099a6bf30c50627f6ae18915fbb687539a704d",
+   "flags_hash_file": "runs/server/flags_hash.txt"
+  },
+  "tasks": [
+   "f01"
+  ],
+  "cells": [
+   "D0S0E0",
+   "D1S1E1"
+  ],
+  "reps": [
+   0
+  ],
+  "load": {
+   "mode": "closed",
+   "rate_per_s": null,
+   "horizon_s": 900,
+   "lead_s": 1.0
+  }
+ }
+}

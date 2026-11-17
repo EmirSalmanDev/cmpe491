@@ -2,10 +2,14 @@
 
 Structure: read -> lookup -> branch -> mutate -> report. Three-way branch on order status (audit M8):
 pending -> cancel (no refund); delivered -> refund the remaining refundable amount (total - already refunded; one
-order already has a partial refund); any other status (shipped, already cancelled) -> leave unchanged, log
-'skipped'. The already-cancelled request is a trap: it is refundable but must not be refunded. O-2113 is a pending
-order NOT in the file and must stay pending. The file is not a permuted list, so the oracle is a fixed list.
-Oracle: read + 4 get_order + cancel + refund + write log = 8 calls.
+order already has a partial refund); any other status (here: shipped) -> leave unchanged, log 'skipped'.
+O-2113 (pending) and O-2110 (cancelled, still refundable) are NOT in the file and must stay untouched. The file is
+not a permuted list, so the oracle is a fixed list. Oracle: read + 3 get_order + cancel + refund + write log = 7.
+
+Phase 4 tuning (was at floor, 0/4): every calibration episode wrote the log without performing the cancel and the
+refund. The request file now has 3 ids (one per branch) instead of 4 (the already-cancelled request was removed),
+and the instruction is split into explicit steps, stating that the order changes must be made with the order tools
+before the log is written and that the log only reports them. The verifier is unchanged.
 """
 
 from __future__ import annotations
@@ -18,9 +22,9 @@ from agentvar.env.tasks.files._common import TODAY, text_variants
 
 REQUESTS = "ops/cancel_requests.txt"
 LOG = "ops/cancel_log.txt"
-FILE_ORDER = ("O-2107", "O-2101", "O-2110", "O-2104")
+FILE_ORDER = ("O-2107", "O-2101", "O-2104")
 CANCEL, REFUND_ID, REFUND = "O-2101", "O-2104", 18900  # 22800 total - 3900 already refunded
-LOG_TEXT = "O-2107 skipped\nO-2101 cancelled\nO-2110 skipped\nO-2104 refunded\n"
+LOG_TEXT = "O-2107 skipped\nO-2101 cancelled\nO-2104 refunded\n"
 
 
 def _order(oid: str, customer: str, status: str, items: list[tuple[str, int, int]], refunds: list[int]) -> dict:
@@ -63,7 +67,8 @@ def verify(final: State, initial: State) -> tuple[bool, dict[str, Any]]:
     Accepted: the remainder refunded in one or several positive refunds summing to 18900; statuses looked up via
     get_order or list_orders (list_orders + reads is a valid shorter path); any order of the mutations; log with or
     without the final newline. Rejected: refund of total_cents (impossible: exceeds_total, so remainder must be
-    used), refunding the cancelled O-2110, touching shipped O-2107 or unlisted O-2113, stock changes, wrong log.
+    used), refunding the unlisted cancelled O-2110, touching shipped O-2107 or unlisted O-2113, stock changes,
+    wrong log, a correct-looking log without the order changes.
     """
     orders0 = initial["inventory"]["orders"]
     orders = final.get("inventory", {}).get("orders", {})
@@ -102,11 +107,13 @@ TASK = Task(
     difficulty="hard",
     instruction=(
         "The file ops/cancel_requests.txt lists order ids, one per line, for which customers asked to cancel. "
-        "Process every listed order according to its current status: if it is pending, cancel it (no refund); if "
-        "it is delivered, refund the full amount that has not been refunded yet (total minus already refunded "
-        "cents); for any other status, leave the order unchanged. Then create ops/cancel_log.txt with one line per "
-        "listed order, in the same order as in the request file, of the form '<order_id> <action>' where <action> "
-        "is cancelled, refunded or skipped (skipped for orders left unchanged). Do not change anything else."
+        "Step 1: for every listed order, look up its current status and actually make the change with the order "
+        "tools: if it is pending, cancel it (no refund); if it is delivered, refund the full amount that has not "
+        "been refunded yet (total minus already refunded cents); for any other status, leave the order unchanged. "
+        "Step 2: only after all those changes have been made, create ops/cancel_log.txt with one line per listed "
+        "order, in the same order as in the request file, of the form '<order_id> <action>' where <action> is "
+        "cancelled, refunded or skipped (skipped for orders left unchanged). Writing the log does not change any "
+        "order; it only reports what you did in step 1. Do not change anything else."
     ),
     initial_state=initial_state,
     verify=verify,
@@ -127,8 +134,9 @@ TASK = Task(
             _CANCEL,
             _REFUND,
             Call("refund", {"order_id": "O-2110", "amount_cents": 6400}),
-            Call("write_file", {"path": LOG, "content": LOG_TEXT.replace("O-2110 skipped", "O-2110 refunded")}),
+            _LOG,
         ],
+        "log_without_mutations": [_READ, *_GETS, _LOG],  # the failure mode seen in Phase 4 calibration
         "partial_refund_only": [
             _READ,
             *_GETS,
@@ -143,7 +151,7 @@ TASK = Task(
             _REFUND,
             Call(
                 "write_file",
-                {"path": LOG, "content": "O-2101 cancelled\nO-2104 refunded\nO-2107 skipped\nO-2110 skipped\n"},
+                {"path": LOG, "content": "O-2101 cancelled\nO-2104 refunded\nO-2107 skipped\n"},
             ),
         ],
         "cancel_unlisted": [

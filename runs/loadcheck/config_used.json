@@ -1,0 +1,43 @@
+{
+ "config_path": "configs/loadcheck.yaml",
+ "config_hash": "3315e1f81eb5783daf4e71c712c72e037240509cc1c2dffa30ffa567a77bd508",
+ "git_sha": "cefa7e328a707d936aae06922e2f8fa785180e2d",
+ "config": {
+  "name": "loadcheck",
+  "domain": "pilot",
+  "model": {
+   "name": "Qwen3-4B-Instruct-2507",
+   "file": "models/Qwen_Qwen3-4B-Instruct-2507-Q8_0.gguf",
+   "file_sha256": "260b5b5b6ad73e44df81a43ea1f5c11c37007b6bac18eb3cd2016e8667c19662",
+   "quant": "Q8_0"
+  },
+  "server": {
+   "url": "http://127.0.0.1:8080",
+   "commit": "dd099a6bf30c50627f6ae18915fbb687539a704d",
+   "flags_hash_file": "runs/server/flags_hash.txt"
+  },
+  "tasks": [
+   "c06",
+   "c07",
+   "c08",
+   "f07",
+   "f08",
+   "i06",
+   "i07",
+   "i08"
+  ],
+  "cells": [
+   "D0S1E0",
+   "D0S1E1"
+  ],
+  "reps": [
+   9
+  ],
+  "load": {
+   "mode": "closed",
+   "rate_per_s": null,
+   "horizon_s": 900,
+   "lead_s": 1.0
+  }
+ }
+}

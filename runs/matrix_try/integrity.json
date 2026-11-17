@@ -1,0 +1,81 @@
+{
+ "bg_schedule_exhausted": 0,
+ "block": "matrix_try",
+ "duplicates": [],
+ "episode_wall_s": {
+  "S0": {
+   "mean": 6.545288791996427,
+   "median": 6.545288791996427,
+   "n": 1,
+   "p95": 6.545288791996427
+  },
+  "S1": {
+   "mean": 32.51182370900642,
+   "median": 32.51182370900642,
+   "n": 1,
+   "p95": 32.51182370900642
+  }
+ },
+ "git_dirty": true,
+ "infra_error_rows": 0,
+ "load": {
+  "S0E0": {
+   "frac_any_gt1": 0.0,
+   "frac_loaded": 0.0,
+   "frac_loaded_second_half": 0.0,
+   "mean_active": 1,
+   "n_calls": 4
+  },
+  "S1E1": {
+   "frac_any_gt1": 1.0,
+   "frac_loaded": 1.0,
+   "frac_loaded_second_half": 1.0,
+   "mean_active": 3.9873140352900474,
+   "n_calls": 13
+  }
+ },
+ "load_rule": {
+  "s0_no_concurrency": true,
+  "s1_loaded_ge_0.8": true,
+  "s1_second_half_ge_0.8": true
+ },
+ "missing": [],
+ "ok": false,
+ "outcomes_by_cell": {
+  "D0S0E0": {
+   "success": 1
+  },
+  "D1S1E1": {
+   "fail_budget": 1
+  }
+ },
+ "provenance": {
+  "config_hash": [
+   "a9d265c51cefc44d52889d826c12aa56311334948c6586612455a1d3869ff20c"
+  ],
+  "domain": [
+   "calib"
+  ],
+  "git_sha": [
+   "e94ba8eb66bf3d5adc3e2c7962668cb592a55097-dirty"
+  ],
+  "model": [
+   {
+    "file_sha256": "260b5b5b6ad73e44df81a43ea1f5c11c37007b6bac18eb3cd2016e8667c19662",
+    "name": "Qwen3-4B-Instruct-2507",
+    "quant": "Q8_0"
+   }
+  ],
+  "server": [
+   {
+    "commit": "dd099a6bf30c50627f6ae18915fbb687539a704d",
+    "flags_hash": "956a2dc5124b6057a82db25aa10a7cb57e22bfff0babc8615bbc982fcd7bd4c7"
+   }
+  ]
+ },
+ "provenance_uniform": true,
+ "seed_mismatches": [],
+ "unexpected": [],
+ "units_completed": 2,
+ "units_expected": 2
+}
