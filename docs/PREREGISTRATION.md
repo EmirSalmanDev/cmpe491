@@ -103,6 +103,26 @@ unadjusted, together with the Holm decision.
   and a low probability of a "precise bound" when theta = 0 (`docs/PILOT.md` §5). An *inconclusive* primary result is
   therefore a likely and valid outcome. It will be reported as such, with the interval and its width.
 
+### 6.1 Implementation details fixed with the analysis code (`analysis-v1`)
+1. **Point estimate vs interval.** `theta.point` is the all-pairs unbiased estimate (`v_ic` above). The method-A
+   interval, p-value and classification use the disjoint-pair estimate, reported as `theta.point_pairs`. The two can
+   differ slightly, so the interval is not necessarily centred on `theta.point`. Both are reported.
+2. **Number of pairs.** With r = 6 there are 3 pairs per task. (If r were odd, the last rep would be ignored by
+   method A; if fewer than 2 pairs remained, method A would be marked not estimable and the class would be inconclusive.)
+3. **Missing units.** A pair is dropped for a task if either member is missing in *any* cell of the contrast. A task
+   with exactly one usable pair enters with the pooled variance (1 df). A task with none is excluded from that contrast.
+   All counts are reported (`pairs_dropped`, `pairs_unusable`).
+4. **Zero events.** The bound uses N = 24 × 3 = 72 disjoint pairs per cell, Bonferroni across the contrast's cells, and
+   is capped at 0.5 per cell. At r = 6 the resulting zero-event bound on theta is wider than delta (about ±0.12), so if no
+   disagreement occurs in any of the four theta cells, the result is necessarily *inconclusive*, never *precise bound*.
+   This is stated in advance. (We expect the E1 cells to show some disagreement through the env seeds, in which case this rule does not apply.)
+5. **Holm with non-estimable contrasts.** A contrast with an undefined p-value stays in the family of 5 and is never
+   rejected; a zero-event contrast gets p = 1.
+6. **delta for the distance contrast:** the same 0.10.
+7. **Degenerate intervals.** A zero-width interval in the presence of observed events is classified *inconclusive*.
+8. **Resampling seeds.** Bootstrap seeds come from `H("main","sim",...)` for main data, with B = 2000.
+9. **Loaded call.** A focal call is "loaded" if the median of its `/slots` samples is ≥ 2 processing slots.
+
 ## 7. Sensitivity analyses (labelled, not confirmatory)
 - Method C (within-cell rep bootstrap, paired by rep index) and method B (simultaneous Clopper–Pearson) for theta.
 - Task bootstrap for theta and theta_distance, labelled *"approximate sensitivity analysis; does not guarantee coverage for future tasks"*.

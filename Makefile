@@ -67,3 +67,10 @@ check-integrity:
 pilot-report:
 	$(PY) -m agentvar.reports.pilot_summary > /dev/null
 	$(PY) -m agentvar.reports.pilot_doc
+
+# Phase 5: frozen confirmatory analysis (DATA = block dir, OUT = output dir).
+.PHONY: analysis
+DATA ?= runs/main
+OUT ?= results
+analysis:
+	$(PY) -m agentvar.analysis.confirmatory.run --data $(DATA) --out $(OUT)
