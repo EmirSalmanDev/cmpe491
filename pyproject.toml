@@ -46,3 +46,4 @@ addopts = "-m 'not server'"
 [tool.ruff.lint.per-file-ignores]
 # document templates: long prose lines inside f-strings
 "agentvar/reports/*_doc.py" = ["E501"]
+"agentvar/reports/process_report.py" = ["E501"]
