@@ -1,0 +1,2 @@
+Protocol frozen at protocol-v3 / analysis-v1 (2026-11-17).
+Frozen paths: see .claude/hooks/guard_frozen.py. Changes require the human gate and a protocol-v3.x tag.
