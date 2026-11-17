@@ -13,8 +13,8 @@ from agentvar.env.tasks import get_task
 from agentvar.env.tasks.inventory import i06
 
 INV_IDS = ["i01", "i02", "i03", "i04", "i05", "i06", "i07", "i08", "pilot_inv_except"]
-# Catalog oracle lengths (non-transient attempts under E0, incl. deliberate domain errors; i06 = 7 (2)).
-ORACLE_LEN = {"i01": 2, "i02": 2, "i03": 2, "i04": 4, "i05": 6, "i06": 7, "i07": 8, "i08": 8, "pilot_inv_except": 5}
+# Catalog oracle lengths (non-transient attempts under E0, incl. deliberate domain errors; i06 = 10 (0)).
+ORACLE_LEN = {"i01": 2, "i02": 2, "i03": 2, "i04": 4, "i05": 6, "i06": 10, "i07": 8, "i08": 8, "pilot_inv_except": 5}
 DIFFICULTY = {"easy": (2, 3), "medium": (4, 6), "hard": (7, 10)}
 
 
@@ -37,7 +37,7 @@ def test_oracle_length_matches_catalog_and_difficulty(task_id):
 # ---------------------------------------------------------------- i06 contention invariants
 def test_i06_id_order_result_is_expected():
     assert i06.simulate(sorted(i06.PENDING)) == i06.EXPECTED
-    assert list(i06.EXPECTED.values()) == ["shipped", "cancelled", "shipped", "cancelled"]
+    assert list(i06.EXPECTED.values()) == ["shipped", "cancelled", "shipped"]
 
 
 def test_i06_every_pending_order_shippable_against_initial_stock():
@@ -111,11 +111,19 @@ def test_i06_read_first_path_fits_and_passes():
         assert ok and out["finished"] and out["n_attempts"] <= 12, (seed, details)
 
 
-def test_i06_oracle_uses_two_insufficient_stock_errors():
+def test_i06_oracle_is_error_free_cautious_path():
     task = get_task("i06")
     out = run_calls_policy(as_policy(task.oracle), EpisodeEnv(task.initial_state(), perturb=False, env_seed=0))
+    assert out["n_attempts"] == 10 and all("error" not in r for _, r in out["history"])
+    tools = [c.tool for c, _ in out["history"]]
+    assert tools == ["list_orders"] + ["get_order", "get_stock", "update_order"] * 3
+
+
+def test_i06_shortest_path_uses_one_insufficient_stock_error():
+    (ok, details), out = _run(get_task("i06"), ALTERNATIVES["i06"]["try_ship_then_cancel"])
+    assert ok, details
     errors = [r["error"] for _, r in out["history"] if "error" in r]
-    assert errors == ["insufficient_stock", "insufficient_stock"] and out["n_attempts"] == 7
+    assert errors == ["insufficient_stock"] and out["n_attempts"] == 5
 
 
 # ---------------------------------------------------------------- genuinely correct alternative paths
@@ -158,20 +166,23 @@ ALTERNATIVES: dict[str, dict[str, list[Call]]] = {
         ],
     },
     "i06": {
-        "ships_then_cancels": [
+        "try_ship_then_cancel": [
+            Call("list_orders", {"status": "pending"}),
             _u("O-2611", "shipped"),
-            _u("O-2613", "shipped"),
-            _u("O-2614", "cancelled"),
+            _u("O-2612", "shipped"),  # insufficient_stock
             _u("O-2612", "cancelled"),
+            _u("O-2613", "shipped"),
         ],
-        "check_stock_then_decide": [
+        "ships_then_cancels": [_u("O-2611", "shipped"), _u("O-2613", "shipped"), _u("O-2612", "cancelled")],
+        "relist_each_time": [
             Call("list_orders", {"status": "pending"}),
             Call("get_stock", {"sku": "LAMP-A"}),
             _u("O-2611", "shipped"),
+            Call("list_orders", {"status": "pending"}),
             _u("O-2612", "cancelled"),
+            Call("list_orders", {"status": "pending"}),
+            Call("get_order", {"order_id": "O-2613"}),
             _u("O-2613", "shipped"),
-            Call("get_stock", {"sku": "LAMP-A"}),
-            _u("O-2614", "cancelled"),
         ],
     },
     "i07": {

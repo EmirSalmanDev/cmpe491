@@ -1,15 +1,16 @@
 """i06 (hard): fulfil all pending orders in ascending order-id order under stock contention.
 
-Structure: ordered-fulfilment-with-contention. Four pending orders compete for one SKU (LAMP-A, stock 4; demands in
-id order 2, 3, 1, 2). Every order is shippable against the *initial* stock, but total demand 8 > 4, so the result
+Structure: ordered-fulfilment-with-contention. Three pending orders compete for one SKU (LAMP-A, stock 4; demands in
+id order 2, 3, 1). Every order is shippable against the *initial* stock, but total demand 6 > 4, so the result
 depends on processing order; the instruction fixes it (ascending order id). Expected: ship O-2611 (4->2), cancel
-O-2612 (2 < 3), ship O-2613 (2->1, a later order still ships after a cancel), cancel O-2614 (1 < 2). Reverse-id
-processing ships O-2614 and O-2613 and cancels the other two (asserted in tests/test_tasks_inventory.py). Under E1
-the pending list is not sorted by id, which is what makes this task order-sensitive.
+O-2612 (2 < 3), ship O-2613 (2->1, a later order still ships after a cancel). Reverse-id processing ships O-2613
+and O-2612 and cancels O-2611 (asserted in tests/test_tasks_inventory.py). Under E1 the pending list is not sorted
+by id, which is what makes this task order-sensitive.
 
-Oracle (observation-only policy, audit M1): list pending -> for each id in ascending order try ``update_order
-shipped``; on ``insufficient_stock`` cancel it. 1 + 4 + 2 = 7 non-transient attempts, 2 deliberate domain errors.
-The read-first path (list + get_order x4 + get_stock + 4 updates = 10, 0 errors) also fits and is tested.
+Oracle (observation-only policy, audit M1 + model smoke run): the cautious per-order path -- list pending, then for
+each id in ascending order get_order -> get_stock (current, per SKU in the order) -> ship or cancel.
+1 + 3 x 3 = 10 non-transient attempts, 0 errors. Shortest accepted path: list -> try ship each in id order ->
+cancel on insufficient_stock = 5 attempts (1 deliberate error), tested as an alternative.
 """
 
 from __future__ import annotations
@@ -23,9 +24,9 @@ LAMP, BULB = "LAMP-A", "BULB-E27"
 PRICE = 2500
 STOCK = {LAMP: 4, BULB: 6}
 # Task constants used only by initial_state, tests and broken solutions -- never by the oracle.
-PENDING: dict[str, int] = {"O-2611": 2, "O-2612": 3, "O-2613": 1, "O-2614": 2}  # LAMP-A quantity per order
-CUSTOMERS = {"O-2611": "Aylin Demir", "O-2612": "Kofi Mensah", "O-2613": "Aylin Demir", "O-2614": "Rosa Jimenez"}
-EXPECTED = {"O-2611": "shipped", "O-2612": "cancelled", "O-2613": "shipped", "O-2614": "cancelled"}
+PENDING: dict[str, int] = {"O-2611": 2, "O-2612": 3, "O-2613": 1}  # LAMP-A quantity per order
+CUSTOMERS = {"O-2611": "Aylin Demir", "O-2612": "Kofi Mensah", "O-2613": "Rosa Jimenez"}
+EXPECTED = {"O-2611": "shipped", "O-2612": "cancelled", "O-2613": "shipped"}
 
 
 def simulate(order_ids: list[str], stock: int = STOCK[LAMP]) -> dict[str, str]:
@@ -56,9 +57,10 @@ def verify(final: State, initial: State) -> tuple[bool, dict[str, Any]]:
     """Goal: exactly EXPECTED statuses; stock = initial - items of the two shipped orders (LAMP-A 4 -> 1).
 
     Purely state-based, so every path reaching that state is accepted: ship attempts that fail with
-    insufficient_stock followed by cancel (oracle), reading every order and the stock first and deciding without
-    errors, doing the ships before the cancels. Rejected: any other ship/cancel split (e.g. list-order or
-    reverse-id processing), leaving an order pending, refunds, touching the non-pending orders.
+    insufficient_stock followed by cancel (shortest path), per-order get_order/get_stock checks (oracle),
+    reading everything first, re-listing, doing the ships before the cancels. Rejected: any other ship/cancel
+    split (e.g. list-order or reverse-id processing), leaving an order pending, refunds,
+    touching the non-pending orders.
     """
     return check_inventory(initial, final, statuses=EXPECTED)
 
@@ -67,17 +69,27 @@ _LIST = Call("list_orders", {"status": "pending"})
 
 
 def oracle(history: list[ObsEntry]) -> Call:
-    """Observation-only: ascending ids from the list; ship each, cancel the ones that fail with insufficient_stock."""
+    """Observation-only cautious path: per order (ascending id) get_order, get_stock of each SKU, then decide."""
     ok = ok_history(history)
     if not ok:
         return _LIST
+    rest = ok[1:]
+    i = 0
     for oid in sorted(it["order_id"] for it in ok[0][1]["items"]):
-        resps = [r for c, r in ok[1:] if c.tool == "update_order" and c.args["order_id"] == oid]
-        if any(r.get("ok") for r in resps):
-            continue
-        if any(r.get("error") == "insufficient_stock" for r in resps):
-            return Call("update_order", {"order_id": oid, "status": "cancelled"})
-        return Call("update_order", {"order_id": oid, "status": "shipped"})
+        if i >= len(rest):
+            return Call("get_order", {"order_id": oid})
+        items = rest[i][1]["order"]["items"]
+        i += 1
+        stock: dict[str, int] = {}
+        for sku in sorted({it["sku"] for it in items}):
+            if i >= len(rest):
+                return Call("get_stock", {"sku": sku})
+            stock[sku] = rest[i][1]["on_hand"]
+            i += 1
+        if i >= len(rest):
+            fits = all(stock[it["sku"]] >= it["qty"] for it in items)
+            return Call("update_order", {"order_id": oid, "status": "shipped" if fits else "cancelled"})
+        i += 1
     return FINISH
 
 
@@ -112,10 +124,10 @@ TASK = Task(
             Call("refund", {"order_id": "O-2612", "amount_cents": 3 * PRICE}),
         ],
         "reverse_order": [_LIST, *_updates(simulate(list(reversed(PENDING))))],
-        # Stops after the first cancel instead of continuing (O-2613 would still fit).
+        # Stops after the first shortage instead of continuing (O-2613 would still fit).
         "stop_at_first_shortage": [
             _LIST,
-            *_updates({"O-2611": "shipped", "O-2612": "cancelled", "O-2613": "cancelled", "O-2614": "cancelled"}),
+            *_updates({"O-2611": "shipped", "O-2612": "cancelled", "O-2613": "cancelled"}),
         ],
     },
     split="main",
