@@ -82,9 +82,10 @@ TASK = Task(
     difficulty="medium",
     instruction=(
         "Move the 'Design sync' event of 2026-03-05 to the next day, 2026-03-06, at the same start time and with "
-        "the same duration. If that time on 2026-03-06 overlaps an existing event, put it instead in the earliest "
-        "free slot of the same duration between 09:00 and 17:00 on 2026-03-06. The moved event keeps its title, "
-        "and the original on 2026-03-05 must no longer exist. Do not change any other event."
+        "the same duration (there is no move tool for events: create the new event and delete the old one). If "
+        "that time on 2026-03-06 overlaps an existing event, put it instead in the earliest free slot of the same "
+        "duration between 09:00 and 17:00 on 2026-03-06. The moved event keeps its title, and the original on "
+        "2026-03-05 must no longer exist. Do not change any other event."
     ),
     initial_state=initial_state,
     verify=verify,

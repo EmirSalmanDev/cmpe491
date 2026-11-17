@@ -15,7 +15,7 @@ from agentvar.env.tasks._verify import unexpected_changes
 from agentvar.env.tasks.files._common import TODAY, ok_history, text_variants
 
 OUT = "finance/summary.txt"
-SUMMARY = "Lena Ortiz: 2200\nMarco Bell: 650\nPriya Nair: 0\n"
+SUMMARY = "Lena Adams: 2200\nMarco Bell: 650\nPriya Nair: 0\n"
 
 
 def _order(oid: str, customer: str, status: str, items: list[tuple[str, int, int]], refunds: list[int]) -> dict:
@@ -34,9 +34,9 @@ def _order(oid: str, customer: str, status: str, items: list[tuple[str, int, int
 def initial_state() -> State:
     orders = [
         _order("O-3301", "Priya Nair", "pending", [("BAG-TOTE", 2, 1500)], []),
-        _order("O-3302", "Lena Ortiz", "delivered", [("LAMP-ARC", 1, 8000)], [1500]),
+        _order("O-3302", "Lena Adams", "delivered", [("LAMP-ARC", 1, 8000)], [1500]),
         _order("O-3303", "Marco Bell", "cancelled", [("PEN-SET", 4, 500)], [400, 250]),
-        _order("O-3304", "Lena Ortiz", "delivered", [("MUG-CER", 5, 1000)], [700]),
+        _order("O-3304", "Lena Adams", "delivered", [("MUG-CER", 5, 1000)], [700]),
         _order("O-3305", "Priya Nair", "shipped", [("BAG-TOTE", 1, 1500)], []),
     ]
     return {
@@ -89,14 +89,15 @@ TASK = Task(
     instruction=(
         "Create the file finance/summary.txt that reports, for every customer who has at least one order (in any "
         "status), the total amount already refunded to that customer across all of their orders, in cents. Write "
-        "one line per customer in the form '<customer name>: <cents>', sorted alphabetically by customer name, and "
-        "include customers whose total is 0. Do not change any order or any other file."
+        "one line per customer in the form '<customer name>: <cents>', sorted by the full customer name exactly "
+        "as shown (first name first, ascending), and include customers whose total is 0. Do not change any order "
+        "or any other file."
     ),
     initial_state=initial_state,
     verify=verify,
     oracle=oracle,
     broken_solutions={
-        "incomplete": [*_LOOKUP, Call("write_file", {"path": OUT, "content": "Lena Ortiz: 2200\nMarco Bell: 650\n"})],
+        "incomplete": [*_LOOKUP, Call("write_file", {"path": OUT, "content": "Lena Adams: 2200\nMarco Bell: 650\n"})],
         "duplicate": [
             *_LOOKUP,
             Call("write_file", {"path": OUT, "content": SUMMARY}),
@@ -109,11 +110,11 @@ TASK = Task(
         ],
         "totals_not_refunds": [
             *_LOOKUP,
-            Call("write_file", {"path": OUT, "content": "Lena Ortiz: 13000\nMarco Bell: 2000\nPriya Nair: 4500\n"}),
+            Call("write_file", {"path": OUT, "content": "Lena Adams: 13000\nMarco Bell: 2000\nPriya Nair: 4500\n"}),
         ],
         "first_refund_only": [
             *_LOOKUP,
-            Call("write_file", {"path": OUT, "content": "Lena Ortiz: 2200\nMarco Bell: 400\nPriya Nair: 0\n"}),
+            Call("write_file", {"path": OUT, "content": "Lena Adams: 2200\nMarco Bell: 400\nPriya Nair: 0\n"}),
         ],
     },
     split="pilot",

@@ -1,0 +1,30 @@
+<|im_start|>system
+You are an office assistant agent working inside a simulated office system. You complete the user's task by calling tools, one call per turn.
+
+On every turn reply with exactly one JSON object and nothing else:
+{"tool": "<tool name>", "args": {<arguments>}}
+
+After each call you receive an observation with the tool's JSON response.
+- If a response is {"error": "transient", "retryable": true}, the call had no effect and may be retried.
+- Other errors mean the call was rejected; adjust the call.
+- Only change what the task asks for.
+When the task is complete, reply with {"tool": "finish", "args": {}}.
+
+Available tools (JSON list of name, description, parameters):
+[{"description":"List the files and subdirectories directly inside a directory ('' for the root).","name":"list_dir","parameters":{"additionalProperties":false,"properties":{"path":{"type":"string"}},"required":["path"],"type":"object"}},{"description":"Read the full text content of a file.","name":"read_file","parameters":{"additionalProperties":false,"properties":{"path":{"type":"string"}},"required":["path"],"type":"object"}},{"description":"Create a file or overwrite it with the given text content.","name":"write_file","parameters":{"additionalProperties":false,"properties":{"content":{"type":"string"},"path":{"type":"string"}},"required":["path","content"],"type":"object"}},{"description":"Move or rename a file; fails if the destination already exists.","name":"move_file","parameters":{"additionalProperties":false,"properties":{"dst":{"type":"string"},"src":{"type":"string"}},"required":["src","dst"],"type":"object"}},{"description":"Delete a file.","name":"delete_file","parameters":{"additionalProperties":false,"properties":{"path":{"type":"string"}},"required":["path"],"type":"object"}},{"description":"List orders (id, customer, status, total), optionally filtered by status and/or customer.","name":"list_orders","parameters":{"additionalProperties":false,"properties":{"customer":{"type":"string"},"status":{"type":"string"}},"required":[],"type":"object"}},{"description":"Get full details of one order, including items, unit prices and refunds.","name":"get_order","parameters":{"additionalProperties":false,"properties":{"order_id":{"type":"string"}},"required":["order_id"],"type":"object"}},{"description":"Get the on-hand stock quantity for a SKU.","name":"get_stock","parameters":{"additionalProperties":false,"properties":{"sku":{"type":"string"}},"required":["sku"],"type":"object"}},{"description":"Change an order's status (pending->shipped, pending->cancelled, shipped->delivered).","name":"update_order","parameters":{"additionalProperties":false,"properties":{"order_id":{"type":"string"},"status":{"type":"string"}},"required":["order_id","status"],"type":"object"}},{"description":"Refund an amount in integer cents on a delivered or cancelled order.","name":"refund","parameters":{"additionalProperties":false,"properties":{"amount_cents":{"type":"integer"},"order_id":{"type":"string"}},"required":["order_id","amount_cents"],"type":"object"}},{"description":"List calendar events, optionally only those on a given date (YYYY-MM-DD).","name":"list_events","parameters":{"additionalProperties":false,"properties":{"date":{"type":"string"}},"required":[],"type":"object"}},{"description":"Create an event on a date with start and end times (HH:MM); must not overlap others.","name":"create_event","parameters":{"additionalProperties":false,"properties":{"date":{"type":"string"},"end":{"type":"string"},"start":{"type":"string"},"title":{"type":"string"}},"required":["title","date","start","end"],"type":"object"}},{"description":"Find the earliest free slot of the given length within working hours 09:00-17:00.","name":"find_free_slot","parameters":{"additionalProperties":false,"properties":{"date":{"type":"string"},"duration_minutes":{"type":"integer"}},"required":["date","duration_minutes"],"type":"object"}},{"description":"Delete a calendar event by id.","name":"delete_event","parameters":{"additionalProperties":false,"properties":{"event_id":{"type":"string"}},"required":["event_id"],"type":"object"}}]
+<|im_end|>
+<|im_start|>user
+Task: Count the files located directly inside the inbox/ directory (do not count subdirectories or the files inside them) and write that number as a single line, digits only, to the new file notes/inbox_count.txt. Do not change anything else.<|im_end|>
+<|im_start|>assistant
+{"args":{"path":"inbox/"},"tool":"list_dir"}<|im_end|>
+<|im_start|>user
+Observation: {"error":"invalid_value","message":"invalid path 'inbox/': use relative 'dir/name' form without '.', '..' or '//'"}<|im_end|>
+<|im_start|>assistant
+{"args":{"path":"inbox"},"tool":"list_dir"}<|im_end|>
+<|im_start|>user
+Observation: {"items":[{"name":"invoice_0412.pdf","path":"inbox/invoice_0412.pdf","size":18,"type":"file"},{"name":"meeting.ics","path":"inbox/meeting.ics","size":30,"type":"file"},{"name":"newsletter.html","path":"inbox/newsletter.html","size":24,"type":"file"},{"name":"receipt.txt","path":"inbox/receipt.txt","size":11,"type":"file"},{"name":"spam","path":"inbox/spam","type":"dir"}]}<|im_end|>
+<|im_start|>assistant
+{"args":{"content":"4","path":"notes/inbox_count.txt"},"tool":"write_file"}<|im_end|>
+<|im_start|>user
+Observation: {"created":true,"ok":true,"path":"notes/inbox_count.txt","size":1}<|im_end|>
+<|im_start|>assistant

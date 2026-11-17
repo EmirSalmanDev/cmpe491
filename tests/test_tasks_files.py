@@ -153,13 +153,13 @@ ALTERNATIVES: dict[str, dict[str, list[Call]]] = {
     },
     "pilot_mixed_summary": {
         "list_by_customer_no_newline": [
-            Call("list_orders", {"customer": "Lena Ortiz"}),
+            Call("list_orders", {"customer": "Lena Adams"}),
             Call("get_order", {"order_id": "O-3302"}),
             Call("get_order", {"order_id": "O-3304"}),
             Call("get_order", {"order_id": "O-3303"}),
             Call(
                 "write_file",
-                {"path": "finance/summary.txt", "content": "Lena Ortiz: 2200\nMarco Bell: 650\nPriya Nair: 0"},
+                {"path": "finance/summary.txt", "content": "Lena Adams: 2200\nMarco Bell: 650\nPriya Nair: 0"},
             ),
         ],
     },
@@ -240,4 +240,13 @@ def test_pilot_summary_matches_state():
     for o in state["inventory"]["orders"].values():
         totals[o["customer"]] = totals.get(o["customer"], 0) + o["refunded_cents"]
     expected = "".join(f"{n}: {totals[n]}\n" for n in sorted(totals))
-    assert expected == "Lena Ortiz: 2200\nMarco Bell: 650\nPriya Nair: 0\n"
+    assert expected == "Lena Adams: 2200\nMarco Bell: 650\nPriya Nair: 0\n"
+
+
+def test_pilot_summary_name_order_unambiguous():
+    """Audit M2: full-string order and surname order must agree, so both readings of the instruction coincide."""
+    names = {o["customer"] for o in get_task("pilot_mixed_summary").initial_state()["inventory"]["orders"].values()}
+    assert (
+        sorted(names) == sorted(names, key=lambda n: (n.split()[-1], n)) == ["Lena Adams", "Marco Bell", "Priya Nair"]
+    )
+    assert "full customer name exactly as shown" in get_task("pilot_mixed_summary").instruction

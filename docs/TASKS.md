@@ -8,7 +8,7 @@ Kolay görevlerde listelere dikkat dağıtıcı öğeler konur (E1 permütasyonu
 Hiçbir talimat liste sırasına dayanmaz (E1 permütasyonu anlamı değiştirmemeli). Zorluk ayarı Faz 4'te yalnız talimat/başlangıç
 durumu ile yapılır; doğrulayıcı gevşetilmez.
 
-Alan dağılımı (ana 24): dosya 8 (3K/3O/2Z), envanter 8 (3K/2O/3Z), takvim 8 (2K/3O/3Z); 3 zor görev karma alan.
+Alan dağılımı (ana 24): dosya 8 (3K/3O/2Z), envanter 8 (3K/2O/3Z), takvim 8 (2K/3O/3Z); 3 zor görev karma alan (f08, i08, c07) — kodda `domain="mixed"`, bu tabloda ana alanına sayılır (denetim L4).
 Pilot 4 görev ayrık `tasks/pilot/` altında, `pilot_` önekli; ana analize girmez.
 
 ## Ana görevler (split `main`)
@@ -27,7 +27,7 @@ Pilot 4 görev ayrık `tasks/pilot/` altında, `pilot_` önekli; ana analize gir
 | i03 | inventory | easy | 2 | chained-transition | sipariş kuryeye verildi ve teslim edildi: önce shipped (stok düşer) sonra delivered | durum makinesi sırası |
 | i04 | inventory | medium | 4 (0) | lookup→check→branch | sipariş tüm kalemler stokta ise ship, değilse cancel (stok yetersiz) | `insufficient_stock` hatasından kurtarma yolu da geçerli |
 | i05 | inventory | medium | 6 | filter→lookup→aggregate-refund | tüm iptal edilmiş siparişlerde kalan iade edilmemiş tutarı iade et (biri tam iadeli, biri kısmi) | önceki iadeleri hesaba katma |
-| i06 | inventory | hard | 8 (0) | ordered-fulfilment-with-contention | pending siparişleri **artan sipariş id sırasıyla** işle: o anda tam stok varsa ship, yoksa cancel; 5 sipariş, ortak SKU'da çekişme, 2'si iptal | `insufficient_stock` → cancel; E1'de liste sırası id sırası değil |
+| i06 | inventory | hard | 7 (2) | ordered-fulfilment-with-contention | pending siparişleri **artan sipariş id sırasıyla** işle: o anda tam stok varsa ship, yoksa cancel; 4 sipariş tek SKU'da (LAMP-A stok 4, talepler 2/3/1/2) çekişme, 2'si iptal, iptalden sonra gelen küçük sipariş yine ship | `insufficient_stock` → cancel; E1'de liste sırası id sırası değil; önce-oku yolu 10 (0) |
 | i07 | inventory | hard | 8 | filter→lookup→conditional-mixed-mutation | müşteri (yeni isim) HDMI-2M kablolarının arızalı olduğunu bildirdi: HDMI-2M içeren teslim edilmiş siparişlerde kablo bedelini iade et, HDMI-2M içeren pending siparişlerini iptal et | iki farklı mutasyon türü |
 | i08 | mixed (inv+files) | hard | 8 | aggregate→compare→report | pending siparişlerde toplam talep > stok olan SKU'ları `reports/stock_alert.txt`'e SKU sıralı `<sku> need=<n> have=<m>` | çok-varlıklı toplama |
 | c01 | calendar | easy | 2 | lookup→delete | 2026-03-03'teki 'Old standup' etkinliğini sil | — |
@@ -53,8 +53,8 @@ Pilot 4 görev ayrık `tasks/pilot/` altında, `pilot_` önekli; ana analize gir
 - calendar ajanı: c01–c08, pilot_cal_trim → `tasks/calendar/`, `tasks/pilot/`
 
 ## Yazım sonrası notlar (Faz 3)
-- i06 oracle'ı stok/çekişmeyi önceden okuyarak 8 (0) deneme; katalogdaki "dene → `insufficient_stock` → iptal" yolu (8, 2 hata) doğrulayıcıca kabul edilir ve ayrıca test edilir.
-- c06 oracle'ı katalog yolu 8 (4 `no_slot`); elle boşluk hesabı yolu (8, 0 hata) da test edildi. Not: `list_events()` (tarihsiz) ile c06 3, c05 2 denemede çözülebilir → Faz 4 zorluk kalibrasyonunda gözlenecek.
+- i06 (denetim `tasks_audit.md` M1): oracle yalnız gözleme dayalı politika: pending listesi → artan id sırasıyla ship dene → `insufficient_stock` ise iptal = 7 (2). Örnek 4 sipariş / tek SKU'ya küçültüldü, böylece önce-oku yolu (liste + 4 `get_order` + `get_stock` + 4 güncelleme = 10, 0 hata) da bütçeye sığar ve test edilir; çekişme değişmezleri test edilir.
+- c06 oracle'ı katalog yolu 8 (4 `no_slot`); elle boşluk hesabı yolu (8, 0 hata) da test edildi. Not (denetim L2): bazı zor görevlerin en kısa yasal yolu 7'nin altında (c06: 3, c08: 5, f07/f08/c07: ~6); zorluk etiketi oracle'a göre, gerçek zorluk Faz 4 kalibrasyonunda ölçülür.
 - pilot_cal_trim tek gün yerine 09–13 Mart (aynı günde iki etkinlik 17:00'yi aşamaz).
 - Kopya ("duplicate") bozuk çözümler: ortam aynı durum geçişini/silmeyi reddettiği için bazı görevlerde "aşırı uygulama" (ikinci siparişe/tarihe) biçiminde.
 - f07'ye eski notlar arşivlendikten sonra yeni `app/RELEASE_NOTES.txt` yazma adımı eklendi (7 deneme).

@@ -135,8 +135,9 @@ TASK = Task(
         "On 2026-03-24 some calendar events overlap each other (they share some time; events where one ends exactly "
         "when the next starts do not overlap). For every pair of overlapping events on that day, keep the event with "
         "the lower event id where it is and move the other one to a free time on the same day: same title, same "
-        "duration, entirely between 09:00 and 17:00, not overlapping any other event. When you are done, no events "
-        "on 2026-03-24 may overlap. Do not change events on other days."
+        "duration, entirely between 09:00 and 17:00, not overlapping any other event (there is no move tool for "
+        "events: create the new event and delete the old one). When you are done, no events on 2026-03-24 may overlap. "
+        "Do not change events on other days."
     ),
     initial_state=initial_state,
     verify=verify,
