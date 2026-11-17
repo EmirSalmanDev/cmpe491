@@ -200,3 +200,49 @@ Tightest cases:
 - c06 at 8.
 
 AUDIT: FIX REQUIRED
+
+---
+
+## Re-check after fixes (HEAD `2e8d962`, commits `6698025`, `a6a416b`, `2e8d962`)
+
+Evidence: `uv run pytest -q` gave **706 passed**. I read the diffs of `i06.py`, `pilot_mixed_summary.py`, `c03.py`,
+`c08.py`, `agent/loop.py`, `tests/test_agent_loop.py`, `tests/test_tasks_inventory.py`, `TASKS.md`, `SKILL.md` and
+`DECISIONS.md`.
+
+**M1 i06: resolved.**
+- The new instance is 3 pending orders on one SKU (LAMP-A stock 4, demands 2/3/1). Id order gives ship, cancel, ship;
+  reverse order gives a different result. Both invariants are tested.
+- The oracle is now observation-only: it derives everything from `get_order`/`get_stock` responses and never uses
+  `PENDING`. It takes 1 + 3×3 = 10 non-transient attempts with 0 errors, and passes all orderings × every placement
+  of 0–2 faults (≤12 attempts).
+- The careful per-order path is now the oracle, so a model that reads before acting can finish.
+- The try-to-ship / cancel-on-error path, 5 attempts (1 error), is accepted.
+- Residual (low): the cautious path uses all 10 non-transient attempts. A model that also adds one extra read and
+  then gets 2 faults will hit `fail_budget`. i06 is now structurally close to i04 looped three times; the shared
+  sequential stock still makes it distinct. Watch both in Phase 4 calibration.
+
+**M2 pilot_mixed_summary: resolved.** The names are now Lena Adams, Marco Bell and Priya Nair, so first-name and
+surname order agree. The instruction now says "full customer name exactly as shown (first name first, ascending)".
+
+**L1, L2, L4, L5: resolved.** c03 and c08 now say "there is no move tool for events: create the new event and delete
+the old one". The `TASKS.md` notes are corrected, including mixed-domain accounting and shortest paths. `SKILL.md:38`
+now says non-transient attempts.
+
+**New loop semantics (`agent/loop.py`): no loophole found.**
+- **Old behaviour:** once 12 tool attempts were used, the loop returned `fail_budget` immediately.
+- **New behaviour:** after 12 attempts the model still gets LLM calls (capped by the 30-call LLM budget). If it says
+  `finish`, the final state is verified. Any other tool call is logged with `observation=None`, is **not executed**
+  (`env.step` is never reached), and ends the episode with `fail_budget`.
+- **Budget logic:** no 13th tool call can reach the environment. The test checks this: `len(env.calls) ==
+  MAX_TOOL_ATTEMPTS`.
+- **E1-v3 ≤12 reasoning:** this change now matches the model-free runner `oracle.run_calls_policy`, which already
+  checked `finish` before the budget. An oracle with ≤10 non-transient attempts plus ≤2 faults (12 attempts) can
+  finish, and its final state is verified. The old loop wrongly sent `fail_budget` an agent that solved the task on
+  exactly its 12th attempt.
+- **Minor note (low, no fix needed):** after the budget is used up, unparseable outputs can still end the episode as
+  `fail_parse` instead of `fail_budget`. That changes only which failure label is recorded, never success. The
+  outcome-category definitions in the report should say so.
+
+No critical or medium findings remain.
+
+AUDIT: PASS
