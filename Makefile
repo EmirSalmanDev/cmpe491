@@ -1,5 +1,5 @@
 # agentvar — single entry point. Targets are added phase by phase (see PLAN.md).
-.PHONY: setup test lint fmt check server server-stop server-status smoke models llama sanity calib calib-report run check-integrity pilot-report
+.PHONY: demo setup test lint fmt check server server-stop server-status smoke models llama sanity calib calib-report run check-integrity pilot-report
 
 UV ?= uv
 PY := $(UV) run python
@@ -22,8 +22,16 @@ fmt:
 # Phase 0: lint + test. check-numbers / check-integrity join in later phases.
 check: lint test
 
+# Protocol build = macOS/Metal. On Linux/WSL2 (demo only, NOT protocol-conformant): CUDA if nvcc exists, else CPU.
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+LLAMA_BACKEND := -DGGML_METAL=ON
+else
+LLAMA_BACKEND := $(if $(shell command -v nvcc 2>/dev/null),-DGGML_CUDA=ON,-DGGML_METAL=OFF)
+endif
+
 llama:
-	cd third_party/llama.cpp && cmake -B build -DGGML_METAL=ON -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF && \
+	cd third_party/llama.cpp && cmake -B build $(LLAMA_BACKEND) -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF && \
 		cmake --build build -j 8 --target llama-server llama-cli
 
 models:
@@ -74,3 +82,9 @@ DATA ?= runs/main
 OUT ?= results
 analysis:
 	$(PY) -m agentvar.analysis.confirmatory.run --data $(DATA) --out $(OUT)
+
+demo:
+	scripts/serve.sh status >/dev/null 2>&1 || scripts/serve.sh start
+	$(PY) -m agentvar.runner.matrix --config configs/demo.yaml
+	$(PY) -m agentvar.runner.integrity demo || true
+	$(PY) -m agentvar.reports.samples runs/demo/episodes.jsonl --out runs/demo/samples --limit 8
