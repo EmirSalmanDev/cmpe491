@@ -21,11 +21,11 @@ CAL_IDS = ["c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "pilot_cal_tr
 CATALOG = {
     "c01": (2, 0),
     "c02": (2, 0),
-    "c03": (5, 0),
+    "c03": (4, 0),
     "c04": (5, 0),
-    "c05": (4, 0),
+    "c05": (5, 0),
     "c06": (8, 4),
-    "c07": (8, 0),
+    "c07": (9, 0),
     "c08": (7, 0),
     "pilot_cal_trim": (5, 0),
 }
@@ -110,14 +110,34 @@ def test_c06_list_path_all_orderings_and_faults():
             assert out["finished"] and ok and out["n_attempts"] <= BUDGET, (perms, sched, details)
 
 
+def test_c03_same_time_free_only_by_touching():
+    from agentvar.env.tasks.calendar import c03
+
+    evs = list(events_of(c03.initial_state()).values())
+    dst = [e for e in evs if e["date"] == c03.DST_DATE]
+    moved = {"date": c03.DST_DATE, "start": "14:00", "end": "14:45"}
+    assert not any(overlaps(moved, e) for e in dst)
+    assert {e["end"] for e in dst} >= {"14:00"} and {e["start"] for e in dst} >= {"14:45"}  # touching neighbours
+    assert earliest_gap(evs, c03.DST_DATE, 45) == ("09:45", "10:30")  # the shortcut answer is wrong
+    assert c03.EXPECTED[2:] == ("14:00", "14:45")
+
+
 def test_c07_distinct_dates_and_expected_slots():
     s = c07.initial_state()
     reqs = [ln.split(";") for ln in s["files"][c07.REQUESTS].splitlines()]
     assert len({d for _, d, _ in reqs}) == len(reqs)
     assert [d for _, d, _ in reqs] != sorted(d for _, d, _ in reqs)  # file order != date order
     evs = list(events_of(s).values())
-    for (title, date, mins), exp in zip(reqs, c07.EXPECTED, strict=True):
-        assert (title, date, *earliest_gap(evs, date, int(mins))) == exp
+    booked = {(e["title"], e["date"]): e for e in evs}
+    new = iter(c07.NEW_EVENTS)
+    for title, date, mins in reqs:
+        if (title, date) in booked:
+            e = booked[(title, date)]
+            assert (title, date, e["start"], e["end"]) == c07.EXISTING
+            assert earliest_gap(evs, date, int(mins)) is not None  # the re-booking trap is possible
+        else:
+            assert (title, date, *earliest_gap(evs, date, int(mins))) == next(new)
+    assert sum((t, d) in booked for t, d, _ in reqs) == 1
 
 
 def test_c08_pairs_disjoint_and_titles_unique():
@@ -154,15 +174,14 @@ ALTERNATIVES: dict[str, dict[str, list[Call]]] = {
     "c03": {
         "try_first": [
             _c("list_events", date="2026-03-05"),
-            _mk("Design sync", "2026-03-06", "14:00", "14:45"),  # conflict
-            _c("find_free_slot", date="2026-03-06", duration_minutes=45),
-            _mk("Design sync", "2026-03-06", "15:00", "15:45"),
+            _mk("Design sync", "2026-03-06", "14:00", "14:45"),  # succeeds: neighbours only touch
             _del("evt-022"),
         ],
-        "delete_first_manual": [
+        "delete_first_with_unused_search": [
             _c("list_events"),
+            _c("find_free_slot", date="2026-03-06", duration_minutes=45),
             _del("evt-022"),
-            _mk("Design sync", "2026-03-06", "15:00", "15:45"),
+            _mk("Design sync", "2026-03-06", "14:00", "14:45"),
         ],
     },
     "c04": {
@@ -180,8 +199,12 @@ ALTERNATIVES: dict[str, dict[str, list[Call]]] = {
             _del("evt-046"),
             _c("list_events", date="2026-03-11"),
             _c("list_events", date="2026-03-10"),
-            _del("evt-045"),
             _del("evt-041"),
+        ],
+        "global_list": [
+            _c("list_events"),
+            _del("evt-041"),
+            _del("evt-046"),
         ],
     },
     "c06": {
@@ -194,15 +217,15 @@ ALTERNATIVES: dict[str, dict[str, list[Call]]] = {
     "c07": {
         "date_order_booking_no_newline": [
             _c("read_file", path=c07.REQUESTS),
-            _mk(*c07.EXPECTED[1]),
-            _mk(*c07.EXPECTED[0]),
-            _mk(*c07.EXPECTED[2]),
+            _c("list_events", date="2026-03-27"),
+            _mk(*c07.NEW_EVENTS[1]),
+            _mk(*c07.NEW_EVENTS[0]),
             _c("write_file", path=c07.BOOKED, content=c07.REPORT.rstrip("\n")),
         ],
         "rewrite_report": [
             _c("read_file", path=c07.REQUESTS),
             _c("list_events"),
-            *[_mk(*e) for e in c07.EXPECTED],
+            *[_mk(*e) for e in c07.NEW_EVENTS],
             _c("write_file", path=c07.BOOKED, content="draft\n"),
             _c("write_file", path=c07.BOOKED, content=c07.REPORT),
         ],
@@ -213,13 +236,13 @@ ALTERNATIVES: dict[str, dict[str, list[Call]]] = {
             _del("evt-125"),
             _mk("Partner sync", "2026-03-24", "16:00", "17:00"),
             _del("evt-124"),
-            _mk("Budget call", "2026-03-24", "13:00", "13:45"),
+            _mk("Budget call", "2026-03-24", "13:00", "14:00"),
         ],
         "create_first_other_slots": [
             _c("list_events"),
-            _mk("Budget call", "2026-03-24", "13:00", "13:45"),
+            _mk("Budget call", "2026-03-24", "16:00", "17:00"),
             _del("evt-124"),
-            _mk("Partner sync", "2026-03-24", "16:00", "17:00"),
+            _mk("Partner sync", "2026-03-24", "13:00", "14:00"),
             _del("evt-125"),
         ],
     },

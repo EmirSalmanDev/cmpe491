@@ -1,0 +1,6 @@
+done crn r=8 main (15s)
+done crn r=8 rare_mixed (31s)
+done crn r=8 rare_extreme (46s)
+done indep r=8 main (61s)
+done indep r=8 rare_mixed (77s)
+done indep r=8 rare_extreme (94s)

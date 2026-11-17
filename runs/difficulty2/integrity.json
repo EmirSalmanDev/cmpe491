@@ -1,0 +1,77 @@
+{
+ "bg_schedule_exhausted": 0,
+ "block": "difficulty2",
+ "duplicates": [],
+ "episode_wall_s": {
+  "S0": {
+   "mean": 32.61539317289571,
+   "median": 29.890498457971262,
+   "n": 40,
+   "p95": 54.23424379201606
+  }
+ },
+ "git_dirty": false,
+ "infra_error_rows": 0,
+ "load": {
+  "S0E0": {
+   "frac_any_gt1": 0.0,
+   "frac_loaded": 0.0,
+   "frac_loaded_second_half": 0.0,
+   "mean_active": 0.9991042027782966,
+   "n_calls": 166
+  },
+  "S0E1": {
+   "frac_any_gt1": 0.0,
+   "frac_loaded": 0.0,
+   "frac_loaded_second_half": 0.0,
+   "mean_active": 0.9984786078327438,
+   "n_calls": 189
+  }
+ },
+ "load_rule": {
+  "s0_no_concurrency": true
+ },
+ "missing": [],
+ "ok": true,
+ "outcomes_by_cell": {
+  "D0S0E0": {
+   "fail_budget": 2,
+   "fail_verifier": 10,
+   "success": 8
+  },
+  "D1S0E1": {
+   "fail_budget": 3,
+   "fail_verifier": 10,
+   "success": 7
+  }
+ },
+ "provenance": {
+  "config_hash": [
+   "82b789b68e5816d324bec96aba68eae9fdda2795abff82c74e83ba9fadb9a546"
+  ],
+  "domain": [
+   "pilot"
+  ],
+  "git_sha": [
+   "c3a95f52081852eabf9b2f21e9120eaabdb4c0ee"
+  ],
+  "model": [
+   {
+    "file_sha256": "260b5b5b6ad73e44df81a43ea1f5c11c37007b6bac18eb3cd2016e8667c19662",
+    "name": "Qwen3-4B-Instruct-2507",
+    "quant": "Q8_0"
+   }
+  ],
+  "server": [
+   {
+    "commit": "dd099a6bf30c50627f6ae18915fbb687539a704d",
+    "flags_hash": "956a2dc5124b6057a82db25aa10a7cb57e22bfff0babc8615bbc982fcd7bd4c7"
+   }
+  ]
+ },
+ "provenance_uniform": true,
+ "seed_mismatches": [],
+ "unexpected": [],
+ "units_completed": 40,
+ "units_expected": 40
+}

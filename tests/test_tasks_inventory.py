@@ -14,7 +14,7 @@ from agentvar.env.tasks.inventory import i06
 
 INV_IDS = ["i01", "i02", "i03", "i04", "i05", "i06", "i07", "i08", "pilot_inv_except"]
 # Catalog oracle lengths (non-transient attempts under E0, incl. deliberate domain errors; i06 = 10 (0)).
-ORACLE_LEN = {"i01": 2, "i02": 2, "i03": 2, "i04": 4, "i05": 6, "i06": 10, "i07": 8, "i08": 8, "pilot_inv_except": 5}
+ORACLE_LEN = {"i01": 2, "i02": 2, "i03": 2, "i04": 5, "i05": 6, "i06": 10, "i07": 8, "i08": 8, "pilot_inv_except": 5}
 DIFFICULTY = {"easy": (2, 3), "medium": (4, 6), "hard": (7, 10)}
 
 
@@ -153,16 +153,34 @@ ALTERNATIVES: dict[str, dict[str, list[Call]]] = {
         "recover_invalid_transition": [_u("O-2320", "delivered"), _u("O-2320", "shipped"), _u("O-2320", "delivered")],
     },
     "i04": {
-        "insufficient_stock_recovery": [_u("O-2430", "shipped"), _u("O-2430", "cancelled")],
+        "direct_ship": [_u("O-2430", "shipped")],
+        "cautious_with_other_order": [
+            Call("get_order", {"order_id": "O-2430"}),
+            Call("list_orders", {"status": "pending"}),
+            Call("get_order", {"order_id": "O-2433"}),
+            Call("get_stock", {"sku": "MON-27"}),
+            Call("get_stock", {"sku": "ARM-MNT"}),
+            Call("get_stock", {"sku": "CBL-DP"}),
+            _u("O-2430", "shipped"),
+        ],
     },
     "i05": {
         "reverse_and_split": [
             Call("list_orders", {}),
             Call("refund", {"order_id": "O-2548", "amount_cents": 1000}),
-            Call("refund", {"order_id": "O-2544", "amount_cents": 9800}),  # exceeds_total, no change
+            Call("refund", {"order_id": "O-2544", "amount_cents": 12345}),  # exceeds_total, no change
             Call("get_order", {"order_id": "O-2544"}),
-            Call("refund", {"order_id": "O-2544", "amount_cents": 6800}),
-            Call("refund", {"order_id": "O-2548", "amount_cents": 1650}),
+            Call("refund", {"order_id": "O-2544", "amount_cents": 7778}),
+            Call("refund", {"order_id": "O-2548", "amount_cents": 648}),
+        ],
+        "zero_refund_attempt_on_full_order": [
+            Call("list_orders", {"status": "cancelled"}),
+            Call("get_order", {"order_id": "O-2541"}),
+            Call("refund", {"order_id": "O-2541", "amount_cents": 0}),  # invalid_value, no change
+            Call("get_order", {"order_id": "O-2544"}),
+            Call("refund", {"order_id": "O-2544", "amount_cents": 7778}),
+            Call("get_order", {"order_id": "O-2548"}),
+            Call("refund", {"order_id": "O-2548", "amount_cents": 1648}),
         ],
     },
     "i06": {
