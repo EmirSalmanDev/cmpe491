@@ -1,0 +1,27 @@
+{
+ "D0": {
+  "identical_actions": 24,
+  "identical_outcomes": 24,
+  "identical_texts": 24,
+  "logprob_drift": {
+   "max_abs": 0.4451780319213867,
+   "median_max_abs": 0.0336151123046875,
+   "n_calls": 122,
+   "n_nonzero": 122,
+   "note": "top-k logprobs are the pre-grammar distribution; compares chosen tokens and same-token candidates only, so it is a lower bound on the numeric drift"
+  },
+  "n_pairs": 24,
+  "n_text_changed": 0,
+  "upper95_text_changed": 0.11734615615494873
+ },
+ "D1": {
+  "identical_actions": 24,
+  "identical_outcomes": 24,
+  "identical_texts": 24,
+  "n_pairs": 24,
+  "n_text_changed": 0,
+  "upper95_text_changed": 0.11734615615494873
+ },
+ "data": "runs/demo6",
+ "label": "exploratory (not preregistered)"
+}

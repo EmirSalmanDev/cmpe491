@@ -1,5 +1,5 @@
 # agentvar — single entry point. Targets are added phase by phase (see PLAN.md).
-.PHONY: demo setup test lint fmt check server server-stop server-status smoke models llama sanity calib calib-report run check-integrity pilot-report
+.PHONY: demo results-report setup test lint fmt check server server-stop server-status smoke models llama sanity calib calib-report run check-integrity pilot-report
 
 UV ?= uv
 PY := $(UV) run python
@@ -88,3 +88,11 @@ demo:
 	$(PY) -m agentvar.runner.matrix --config configs/demo.yaml
 	$(PY) -m agentvar.runner.integrity demo || true
 	$(PY) -m agentvar.reports.samples runs/demo/episodes.jsonl --out runs/demo/samples --limit 8
+
+# Phase 7 report layer (not frozen): exploratory + figures + examples + Turkish summary from a results dir.
+results-report:
+	@test -n "$(DATA)" -a -n "$(OUT)" -a -n "$(SUMMARY)" || (echo "usage: make results-report DATA=runs/<b> OUT=results[/x] SUMMARY=docs/<f>.md [DEMO='banner']"; exit 2)
+	$(PY) -m agentvar.analysis.exploratory.s_identity --data $(DATA) --out $(OUT) > /dev/null
+	$(PY) -m agentvar.reports.figures --results $(OUT) $(if $(DEMO),--banner "$(DEMO)")
+	$(PY) -m agentvar.reports.examples --data $(DATA) --results $(OUT) $(if $(DEMO),--banner "$(DEMO)")
+	$(PY) -m agentvar.reports.results_doc --results $(OUT) --data $(DATA) --out $(SUMMARY) $(if $(DEMO),--demo "$(DEMO)")

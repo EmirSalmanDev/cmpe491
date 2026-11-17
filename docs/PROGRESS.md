@@ -15,7 +15,7 @@
 | 4 Pilot | DONE | tasks-v2 | öneri r=6/A, δ=0.10 |
 | 5 Dondurma 🧑 | DONE (danışman onayı 2026-11-17) | protocol-v3, analysis-v1 | |
 | 6 Ana deney ⏳ | DEMO yapıldı; ana blok bekliyor | data-main-v1 | |
-| 7 Analiz | TODO | results-v1 | |
+| 7 Analiz | DEMO ile hazır (ana veri bekleniyor) | results-v1 | |
 | 8 Tanı + C2 (ops.) | TODO | — | |
 | 9 Makale + v1.0 | TODO | v1.0 | |
 
@@ -92,6 +92,14 @@
 - Faz 1 için notlar: `agentvar/serving/params.py` (sabit istek gövdesi) ve `raw.py` hazır; client.py bunların üstüne kurulmalı.
   Slot erase yok (501). Qwen kısıtsızken ara sıra bozuk JSON üretiyor → json_schema kısıtı kullanılıyor.
   MacBook Air fansız: uzun koşularda termal kısma takip edilmeli (Faz 2).
+
+## Phase 7 — DEMO ile hazırlandı (2026-11-17; ana veri gelince yeniden koşulacak)
+- [x] Dondurulmuş analiz `make analysis DATA=runs/demo6 OUT=results/demo6`; yeniden koşuda `numbers.json` hash'i aynı (deterministik).
+- [x] Rapor katmanı (dondurulmamış): `analysis/exploratory/s_identity.py`, `reports/{figures,examples,results_doc}.py`, `make results-report DATA= OUT= SUMMARY= [DEMO=]`; testler `tests/test_reports_phase7.py`.
+- [x] `docs/RESULTS_SUMMARY_DEMO.md`, `results/demo6/{figs,examples,exploratory}/` — hepsi DEMO etiketli.
+- [x] methodology-reviewer `docs/reviews/phase7_review.md`: VERDICT OK; B1 (keşifsel cümle veriden + üst sınır), B2 (S kısıtı tüm S kontrastlarını bastırır), B3 (adımlar denemeye göre), R2 (testler), PDF determinizmi, eksik raporlama kalemleri düzeltildi.
+- [ ] Ana veri gelince: `make analysis` (DATA=runs/main OUT=results) → `make results-report DATA=runs/main OUT=results SUMMARY=docs/RESULTS_SUMMARY.md` → reviewer → tag results-v1.
+- Faz 9 notu (inceleme N1): `results/demo6/macros.tex` DEMO işareti taşımıyor → makale/check-numbers yalnız `meta.domain == main` olan `results/` kullanmalı.
 
 ## Phase 6 — HANDOFF (2026-11-17)
 - [x] Ön kontrol (M5): etiket, temiz ağaç, model SHA, llama.cpp commit, flags hash, sanity IDENTICAL.

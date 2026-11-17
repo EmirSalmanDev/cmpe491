@@ -11,27 +11,34 @@ from agentvar.tracelog.writer import read_jsonl
 
 
 def render_episode(ep: dict, steps: list[dict]) -> str:
+    """Markdown view of one episode. Tolerates missing optional fields (e.g. synthetic test rows)."""
     c = ep["cell"]
+    g = ep.get
+    model = g("model") or {}
     lines = [
         f"# {ep['run_id']}",
         "",
-        f"- task `{ep['task_id']}` ({ep['difficulty']}), cell D{c['D']}S{c['S']}E{c['E']}, rep {ep['rep']}, "
-        f"domain `{ep['domain']}`",
-        f"- **outcome: {ep['outcome']}** (stop: {ep['stop_reason']}), tool attempts {ep['n_tool_attempts']}, "
-        f"LLM calls {ep['n_llm_calls']}, completion tokens {ep['total_tokens']}, faults {ep['faults_injected']}",
-        f"- model {ep['model']['name']} {ep['model']['quant']}, git {ep['git_sha'][:12]}, "
-        f"config {ep['config_hash'][:12]}",
-        f"- verifier: `{ep['verifier_details']}`",
+        f"- task `{ep['task_id']}` ({g('difficulty', '?')}), cell D{c['D']}S{c['S']}E{c['E']}, rep {ep['rep']}, "
+        f"domain `{g('domain', '?')}`",
+        f"- **outcome: {ep['outcome']}** (stop: {g('stop_reason', '?')}), tool attempts {g('n_tool_attempts', '?')}, "
+        f"LLM calls {g('n_llm_calls', '?')}, completion tokens {g('total_tokens', '?')}, "
+        f"faults {g('faults_injected', '?')}",
+        f"- model {model.get('name', '?')} {model.get('quant', '')}, git {str(g('git_sha', '?'))[:12]}, "
+        f"config {str(g('config_hash', '?'))[:12]}",
+        f"- verifier: `{g('verifier_details', {})}`",
         "",
         "| call | step | completion | parse | observation |",
         "|---|---|---|---|---|",
     ]
     for s in sorted(steps, key=lambda s: s["llm_call_idx"]):
-        obs = s["observation"]
-        obs_txt = "—" if obs is None else obs["text"][:300] + (" **[FAULT]**" if obs["fault"] else "")
-        parse = "ok" if s["parse"]["ok"] else f"FAIL ({s['parse']['error']})"
+        obs = s.get("observation")
+        obs_txt = "—" if not obs else obs.get("text", "")[:300] + (" **[FAULT]**" if obs.get("fault") else "")
+        prs = s.get("parse") or {"ok": True}
+        parse = "ok" if prs.get("ok") else f"FAIL ({prs.get('error')})"
         comp = s["completion"]["text"].replace("|", "\\|").replace("\n", " ")
-        lines.append(f"| {s['llm_call_idx']} | {s['step']} | `{comp}` | {parse} | {obs_txt.replace('|', '\\|')} |")
+        lines.append(
+            f"| {s['llm_call_idx']} | {s.get('step', '?')} | `{comp}` | {parse} | {obs_txt.replace('|', '\\|')} |"
+        )
     return "\n".join(lines) + "\n"
 
 
