@@ -33,6 +33,9 @@ ana iddiaya asla bağlanmaz. Test edilen ajan yerel modeldir; Claude kodu, göre
   `docs/DECISIONS.md`'ye yaz, devam et.**
 - Bağlam yönetimi: büyük/paralel işleri `AGENTS.md`'deki alt ajanlara ver. Her alt-adım sonunda `docs/PROGRESS.md`'yi güncelle;
   oturum `/clear` sonrası yalnız PROGRESS.md + PLAN.md ile devam edebilmeli.
+- **Git dondurma penceresi (istisna):** temiz ağaç isteyen bir blok (`main`, `pilot`, `diag`, `c2`) koşarken, başlatmadan
+  arşiv commit'ine kadar izlenen **hiçbir** dosya değiştirilmez/commit'lenmez — PROGRESS güncelleme kuralı bu sürede askıdadır,
+  notlar koşu bitince yazılır. Sebep: `integrity.py` blokta tek ve temiz `git_sha` ister. Devredilen makinede tek giriş: `BASLA.md` → `docs/HANDOFF_PHASE6.md`.
 - Her faz sonunda: testler yeşil → `methodology-reviewer` incelemesi (kapı fazlarında zorunlu) → PROGRESS güncel → commit → merge → push.
 - Kullanıcıya rapor: faz sonunda 5–10 satır özet (ne bitti, kapı ölçütü sonucu, kullanıcının yapması gereken varsa o).
 

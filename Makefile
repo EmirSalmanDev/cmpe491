@@ -1,7 +1,9 @@
 # agentvar — single entry point. Targets are added phase by phase (see PLAN.md).
 .PHONY: demo results-report setup test lint fmt check server server-stop server-status smoke models llama sanity calib calib-report run check-integrity pilot-report
 
-UV ?= uv
+# uv/cmake may live in ~/.local/bin (uv installer, `uv tool install cmake`) without being on PATH yet.
+UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
+CMAKE ?= $(shell command -v cmake 2>/dev/null || echo $(HOME)/.local/bin/cmake)
 PY := $(UV) run python
 
 setup:
@@ -31,8 +33,8 @@ LLAMA_BACKEND := $(if $(shell command -v nvcc 2>/dev/null),-DGGML_CUDA=ON,-DGGML
 endif
 
 llama:
-	cd third_party/llama.cpp && cmake -B build $(LLAMA_BACKEND) -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF && \
-		cmake --build build -j 8 --target llama-server llama-cli
+	cd third_party/llama.cpp && $(CMAKE) -B build $(LLAMA_BACKEND) -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF && \
+		$(CMAKE) --build build -j 8 --target llama-server llama-cli
 
 models:
 	scripts/fetch_models.sh
@@ -66,11 +68,17 @@ calib-report:
 run:
 	@test -n "$(CONFIG)" || (echo "usage: make run CONFIG=configs/<x>.yaml"; exit 2)
 	scripts/serve.sh status >/dev/null 2>&1 || scripts/serve.sh start
-	caffeinate -dimsu $(PY) -m agentvar.runner.matrix --config $(CONFIG)
+	caffeinate -dimsu $(PY) -m agentvar.runner.matrix --config $(CONFIG) $(if $(NAME),--name $(NAME))
 
 check-integrity:
 	@test -n "$(BLOCK)" || (echo "usage: make check-integrity BLOCK=<name>"; exit 2)
 	$(PY) -m agentvar.runner.integrity $(BLOCK)
+
+# Archive a finished block: gzip JSONL + runs/MANIFEST.json (run check-integrity first).
+.PHONY: archive
+archive:
+	@test -n "$(BLOCK)" || (echo "usage: make archive BLOCK=<name>"; exit 2)
+	$(PY) scripts/archive_block.py $(BLOCK)
 
 pilot-report:
 	$(PY) -m agentvar.reports.pilot_summary > /dev/null

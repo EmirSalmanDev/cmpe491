@@ -25,7 +25,10 @@ echo $! > runs/$BLOCK/PID
 
 ## Monitoring loop (for the agent)
 Every ~20–30 min: `cat runs/$BLOCK/progress.json`, check HEARTBEAT age, `tail -5 runner.out`, `ps -p $(cat PID)`.
-Stale > 10 min → inspect, restart, resume. Log each intervention in PROGRESS.md.
+Stale > 10 min → inspect, restart, resume. Keep intervention notes in the session and write them to PROGRESS.md only after
+the block is archived: while a clean-tree block (main/pilot/diag/c2) runs, no tracked file may change and nothing is committed
+(integrity requires one clean git_sha). For the main block use `scripts/start_main.sh` and `scripts/watch_run.sh main 25`
+(see docs/HANDOFF_PHASE6.md).
 
 ## Integrity check (`make check-integrity BLOCK=...`)
 - Expected unit count = tasks × cells × reps; missing/duplicate units listed.
