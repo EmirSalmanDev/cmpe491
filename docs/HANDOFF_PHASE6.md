@@ -41,17 +41,37 @@
    farklı olsa bile), `third_party/llama.cpp` commit'i, `uv.lock`.
 6. Uzun beklemeyi bir alt ajana devretme. Koşuyu ana oturumdan, aşağıdaki script'lerle yönet.
 
-## 2. Durdurma koşulları (bunlarda dur ve kullanıcıya Türkçe, kısa bir soru sor)
+## 2. Ne zaman soru sorulur? (gece soru YOK)
+Kullanıcı yalnız kurulum sırasında başındadır. Gece kimse cevap vermez. Soru bekleyen bir ajan izlemeyi ve yeniden
+başlatmayı da bırakır. Bu yüzden kural üç zamana ayrılır:
+
+**(a) Adım A–D, kullanıcı başında: dur ve Türkçe, kısa bir soru sor.**
 1. Bilgisayar Apple Silicon değil (`uname -m` ≠ `arm64`), RAM < 16 GB ya da boş disk < 25 GB.
-2. Fansız bir makine (MacBook Air): devam etmeden önce kullanıcıya ısınma riskini söyle ve onay iste.
+2. Fansız bir makine (MacBook Air): kullanıcıya ısınma riskini söyle ve onay iste.
 3. Adım A–D'deki bir başarı ölçütü sağlanmıyor: testler, model SHA'sı, `--version`, flags_hash, smoke, sanity, yük kabulü.
-4. Dondurulmuş bir dosyayı değiştirme ihtiyacı.
-5. Koşu sırasında: 192. episoddaki ara kontrol başarısız; `scripts/watch_run.sh` üst üste iki kez `STALE` veriyor ve
-   yeniden başlatma çözmüyor; `pmset -g therm` sürekli bir ısınma/güç kısıtı uyarısı gösteriyor;
-   `start_main.sh` "resume only at the same commit" hatası veriyor.
-   **Kendi başına dosya düzeltip devam etme.**
-6. Aynı hatada 3 farklı yaklaşım başarısız.
-7. Faz 7 incelemesi (Adım G) BLOCK veriyor ve düzeltme dondurulmuş bir dosyayı gerektiriyor.
+4. Aynı hatada 3 farklı yaklaşım başarısız.
+
+Gereken **bütün** soruları (git kimliği, fansız makine onayı vb.) Adım E'den **önce** sor. Adım E'yi başlatırken
+kullanıcıya şunu söyle: "Koşu başladı; sabaha kadar soru sormayacağım, sorunları sabah raporunda toplayacağım."
+
+**(b) Adım E (gece): ASLA soru sorup bekleme.** Aşağıdaki önceden verilmiş kararı uygula, ne olduğunu ve saati not et,
+izlemeye devam et. Dosya düzenleyerek "tamir" etme; dondurma penceresi (kural 4) geçerlidir.
+
+| Durum | Gece kararı |
+|---|---|
+| `RESULT: STALE` veya `RUNNER_NOT_RUNNING` | Logları incele, yeniden başlat (Adım E). En fazla **5** deneme, aralarında en az 10 dk (`scripts/watch_run.sh main 10` ile bekle). 5. denemeden sonra da düzelmezse `kill "$(cat runs/main/PID)"` ve `scripts/serve.sh stop` çalıştır, izlemeyi bırak, durumu sabah raporuna yaz. |
+| Ara kontrolde (192) yük kuralı değerlerinden biri `False` | **Koşuyu sürdür.** Karar tam blokta verilir. Değerleri not al. |
+| Ara kontrolde seed uyuşmazlığı > 0, `kirli git: True` ya da köken tek değerli değil | Blok bütünlükten zaten geçemez. Koşucuyu ve sunucuyu durdur (makineyi boşuna yorma), hiçbir dosyayı silme, sabah raporuna yaz. |
+| `pmset -g therm` ısı veya güç kısıtı uyarısı | **Koşuyu sürdür** (macOS kendini korur). Uyarı satırlarını saatleriyle not al. |
+| `start_main.sh` "resume only at the same commit" veya kirli ağaç hatası | Hiçbir şeyi değiştirme ve commit'leme. Sunucuyu durdur, sabah raporuna yaz. |
+| Başka beklenmeyen bir durum | Koşucu çalışıyor ve heartbeat tazeyse **dokunma**, izlemeye devam et. Çalışmıyorsa ilk satırdaki 5 deneme kuralını uygula. |
+
+**(c) Adım F–I (koşu bittikten sonra): durmadan önce yapılabilecek her şeyi yap.**
+- `INTEGRITY.md` "OK" değilse arşivleme ve analiz yapma (Adım F). Raporu üret, Adım I'daki özete sorunu ve kullanıcıdan
+  beklenen kararı yaz.
+- Dondurulmuş bir dosyayı değiştirme ihtiyacı (analiz hatası veya inceleme BLOCK'u, Adım G): o adımda kal, yapılan
+  her şeyi commit'le (kirli bırakma), bundle'ı üret (Adım H) ve özete soruyu yaz.
+- Sorular bu durumda da tek bir yerde, Adım I'daki sabah raporunda toplanır.
 
 ## Adım A — Ortamı sıfırdan kur
 Komutları depo kökünde çalıştır. `uv` ve `cmake` `~/.local/bin`'e kurulur. `Makefile` ve `scripts/start_main.sh` onları
@@ -87,7 +107,7 @@ shasum -a 256 models/Qwen_Qwen3-4B-Instruct-2507-Q8_0.gguf
 - Xcode CLT yoksa (`xcode-select -p` hata veriyor): kullanıcıdan `xcode-select --install` çalıştırıp açılan pencerede
   kurulumu onaylamasını iste ve bitince devam et.
 - SHA farklıysa `scripts/fetch_models.sh qwen3-4b` komutunu bir kez daha çalıştır (kaldığı yerden devam eder).
-  Yine farklıysa durdurma koşulu 3 geçerli.
+  Yine farklıysa §2(a) madde 3 geçerli.
 
 **Başarı ölçütü:** `make check` geçti. Submodule commit'i, `--version` çıktısı ve model SHA'sı birebir yukarıdaki gibi.
 
@@ -149,7 +169,7 @@ scripts/watch_run.sh main 25
   kill "$(cat runs/main/PID)" 2>/dev/null; scripts/serve.sh stop; scripts/serve.sh start; scripts/start_main.sh
   ```
   Koşucu `runs/main/schedule.json`'dan kaldığı yerden devam eder. Tamamlanan episodlar atlanır, yarım kalanlar yeni
-  `attempt` ile yeniden koşar. Yeniden başlatma iki kez sorunu çözmezse durdurma koşulu 5 geçerli.
+  `attempt` ile yeniden koşar. Kaç deneme yapılacağı ve sonra ne olacağı §2(b) tablosundadır.
 
 **Ara kontrol (zorunlu).** `done ≥ 192` olunca (ilk blok) bir kez şunu çalıştır:
 ```bash
@@ -160,8 +180,8 @@ Tam blok bitmediği için "eksik birim" görmek **normaldir**. Bakılacak üç �
 - `kirli git: False` ve köken sabitleri tek değerli `True`,
 - yük kuralı değerlerinin hepsi `True`.
 
-Değilse koşuyu durdur (`kill "$(cat runs/main/PID)"`) ve kullanıcıya sor. Bu komut yalnız `runs/main/` altına yazar;
-dondurma penceresini bozmaz.
+Değilse §2(b) tablosundaki kararı uygula, soru sorma. Bu komut yalnız `runs/main/` altına yazar; dondurma
+penceresini bozmaz.
 
 **Kesinti olursa** (elektrik, uyku, çökme, Claude oturumunun kapanması): koşucu `nohup` ile çalıştığı için oturum
 kapansa da sürer. Mac yeniden başladıysa `scripts/start_main.sh` çalıştır; script aynı commit'te olduğunu doğrular ve
@@ -173,8 +193,9 @@ make check-integrity BLOCK=main
 # runs/main/INTEGRITY.md → "**Sonuç: OK**", beklenen 1152, tamamlanan 1152, seed uyuşmazlığı 0
 make archive BLOCK=main          # *.jsonl.gz + runs/MANIFEST.json
 ```
-- `Sonuç: OK` değilse arşivleme. `INTEGRITY.md`'deki sorunu kullanıcıya bildir ve dur. Bunun tek istisnası
-  `infra_error_final` birimleridir: bunlar silinmez, sayıları raporlanır. Bu durumda kullanıcıya sor.
+- `Sonuç: OK` değilse arşivleme ve Adım G'yi atla. Sorunu Adım I'daki rapora yaz ve oradan devam et (§2(c)). Eksik
+  birimler yalnız `infra_error_final` ise de aynısını yap: kayıtlar silinmez, sayıları raporlanır ve kararı kullanıcı
+  sabah verir.
 - `runs/MANIFEST.json`'da `release_asset_required: true` olan bir `.gz` varsa (> 90 MB), o dosyayı git'e **ekleme**;
   Adım H'de ayrı teslim edilir. Ham `.jsonl` dosyaları zaten `.gitignore`'da.
 - `docs/PROGRESS.md`'yi güncelle:
@@ -196,7 +217,7 @@ shasum -a 256 results/numbers.json /tmp/agentvar_rerun/numbers.json   # iki hash
 make results-report DATA=runs/main OUT=results SUMMARY=docs/RESULTS_SUMMARY.md
 make check
 ```
-- Analiz bir hata verirse dondurulmuş koda dokunma. Hatayı kullanıcıya bildir ve dur (durdurma koşulu 4).
+- Analiz bir hata verirse dondurulmuş koda dokunma. §2(c)'ye göre ilerle.
 - `DEMO=` parametresini **verme**: bu gerçek ana veridir.
 - **İnceleme (zorunlu kapı):** `methodology-reviewer` alt ajanını çalıştır. İnceleyeceği belgeler: `docs/RESULTS_SUMMARY.md`,
   `results/` (`numbers.json`, tablolar, `exploratory/`), `runs/main/INTEGRITY.md`, `docs/PREREGISTRATION.md`.
@@ -210,7 +231,7 @@ make check
   Raporu `docs/reviews/phase7_main_review.md`'ye yazsın, `VERDICT: OK` veya `VERDICT: BLOCK` ile bitirsin.
 - BLOCK gelirse yalnız dondurulmamış rapor katmanında düzelt (`agentvar/reports/`, `agentvar/analysis/exploratory/`,
   ardından `make results-report` ile yeniden üret), testleri koş ve yeniden incelet. En fazla 2 tur. Düzeltme dondurulmuş
-  bir dosyayı gerektiriyorsa durdurma koşulu 7 geçerli.
+  bir dosyayı gerektiriyorsa §2(c)'ye göre ilerle.
 - `VERDICT: OK` alınca:
   - `docs/PROGRESS.md`'de Faz 7'yi `DONE (<tarih>, tag results-v1)` yap. Kanıt olarak `numbers.json` hash'ini, yeniden
     koşu eşitliğini ve inceleme sonucunu yaz. "Sıradaki" alanına `Faz 9 (makale) — proje sahibi` yaz.
@@ -243,7 +264,8 @@ Raporda şunlar olsun:
 - 1152/1152 ve INTEGRITY sonucu, infra_error sayısı, yük kuralı,
 - `numbers.json` hash eşitliği ve inceleme sonucu,
 - **ana sonucun sınıflandırması**: `docs/RESULTS_SUMMARY.md`'deki ifade ve sayılar aynen,
-- varsa sapmalar,
+- varsa sapmalar ve gece verilen kararlar (saatleriyle, §2(b)),
+- **kullanıcıdan beklenen kararlar** varsa, numaralı kısa sorular olarak,
 - teslim yolu (push edildi mi, bundle nerede).
 
 Sayıları dosyalardan kopyala, yuvarlama ya da yorum ekleme.
