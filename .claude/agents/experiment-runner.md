@@ -13,7 +13,9 @@ Procedure:
 3. Monitor: poll `runs/<block>/HEARTBEAT` and `progress.json`. If the heartbeat is stale > 10 minutes, inspect logs, restart the server if needed, and resume (the runner skips completed episodes). Never delete or overwrite logs.
 4. `infra_error` episodes are re-run with the same seeds; both records are kept. Never silently drop failed runs.
 5. After completion run `make check-integrity BLOCK=<block>` and report: expected vs present episodes per cell, outcome distribution, S1 load evidence (share of focal calls with ≥2 active slots), median/p95 episode time.
-6. Update `docs/PROGRESS.md` with exact remaining work if you stop before completion.
+6. Update `docs/PROGRESS.md` with exact remaining work if you stop before completion — but never while a clean-tree block
+   (main/pilot/diag/c2) is still running or resumable at the current commit: editing/committing tracked files mid-block breaks
+   the single-git_sha integrity rule. Report remaining work in your final message instead.
 
 You must not change analysis code, protocol files, tasks or seeds. If something requires that, stop and report.
 Return a concise status: done/remaining episodes, timings, anomalies, integrity verdict.

@@ -1,134 +1,264 @@
-# HANDOFF — Faz 6 (ana deney) başka bir bilgisayarda
+# HANDOFF — Faz 6 (ana deney) + Faz 7 (analiz ve rapor) başka bir Mac'te, tek oturumda
 
-> **Bu dosyayı okuyan AI ajanına:** Görevin, bu depodaki dondurulmuş protokolle **Faz 6'yı (ana deney)** bu bilgisayarda
-> baştan sona yürütmek. Aşağıdaki adımları **sırayla** uygula; her adımın "başarı ölçütü" sağlanmadan sonrakine geçme.
-> Sayı uydurma, veri silme, dondurulmuş dosyaları düzenleme **yasak**. Bir durdurma koşuluna takılırsan dur ve insana
-> (kullanıcıya) Türkçe, kısa ve net bir soru sor.
+> **Bu dosyayı okuyan AI ajanına:** Görevin bu Mac'te, dondurulmuş protokolle, şu işi **baştan sona tek oturumda** yapmak:
+> ortamı sıfırdan kur → ana deneyi koş (Faz 6) → bütünlüğü doğrula ve arşivle → dondurulmuş analizle sonuçları ve
+> Türkçe özeti üret (Faz 7) → teslim et → kullanıcıya rapor ver. Adımları (A–I) **sırayla** uygula. Her adımın
+> **başarı ölçütü** sağlanmadan sonrakine geçme. Bu dosya ile `CLAUDE.md`/skill'ler çelişirse **bu dosya geçerlidir**.
 >
-> Önce şunları oku (bu sırayla): `CLAUDE.md` (kurallar), `PLAN.md` → "Faz 6", `docs/PROGRESS.md`, `docs/PREREGISTRATION.md`
-> (yalnız oku), `.claude/skills/experiment-ops/SKILL.md`. Claude Code kullanıyorsan proje ajanları/skill'leri ve
-> dondurma hook'u (`.claude/hooks/guard_frozen.py`) otomatik yüklenir; başka bir ajan kullanıyorsan bu kuralları elle uygula.
+> Önce şunları oku (bu sırayla): `CLAUDE.md` (kurallar), `PLAN.md` → "Faz 6" ve "Faz 7", `docs/PROGRESS.md`,
+> `docs/PREREGISTRATION.md` (yalnız oku). Dondurma hook'u (`.claude/hooks/guard_frozen.py`) ve izin listesi
+> (`.claude/settings.json`) Claude Code'u depo kökünde başlattığında otomatik yüklenir.
 
-## 0. Neden buradayız (bağlam)
+## 0. Bağlam
 - Proje: yerel, kuantize bir modelde (llama.cpp `llama-server`, Metal) aynı ajan görevinin tekrarlarında sonuç/eylem
   değişkenliği; 2×2×2 faktöriyel (D decoding, S sunucu yükü, E ortam perturbasyonu). Fazlar 0–5 bitti; protokol ve
-  analiz kodu **donduruldu** (git etiketleri `protocol-v3`, `analysis-v1`; kökte `FROZEN` dosyası), danışman onayı alındı.
-- Ana deney ilk olarak fansız bir MacBook Air (Apple M5) üzerinde başlatıldı, 19/1152 episodda **ısınma nedeniyle
-  kullanıcı tarafından durduruldu**. O kısmi veri `runs/main_aborted_m5_20261117/` altında (git dışı, yalnız ilk makinede)
-  saklanıyor ve **asla analiz edilmez**. Ana deney bu bilgisayarda **sıfırdan** koşulacak; bütün 1152 episod tek makinede.
-- Donanım değişikliği ön kayıttan bir **sapmadır** (ön kayıt §13 "one machine (Apple M5, Metal)"). Tek-makine ilkesi
-  korunur; makine modeli değişir. Bu, aşağıdaki adım 4'te `docs/DECISIONS.md`'ye yazılır ve raporda belirtilir.
+  analiz kodu **donduruldu** (etiketler `protocol-v3`, `analysis-v1`; kökte `FROZEN`), danışman onayı alındı.
+- Ana deney ilk olarak fansız bir MacBook Air (Apple M5) üzerinde başlatıldı ve 19/1152 episodda **ısınma nedeniyle**
+  durduruldu. Bu kısmi veri `runs/main_aborted_m5_20261117/` altındadır ve **asla analiz edilmez**. Ana deney bu
+  bilgisayarda **sıfırdan** koşulur; 1152 episodun hepsi tek makinede.
+- Donanım değişikliği ön kayıttan bir **sapmadır** (ön kayıt §13: "one machine (Apple M5, Metal)"). Tek makine ilkesi
+  korunur, makine modeli değişir. Adım C'de `docs/DECISIONS.md`'ye yazılır ve raporda belirtilir.
+- Bu Mac başlangıçta boştur. Kullanıcı yalnız Xcode Command Line Tools'u ve Claude Code'u kurdu, depoyu klonladı.
+  Geri kalan her şeyi (uv, Python 3.12, CMake, llama.cpp, model) **sen** kurarsın. `sudo` ve Homebrew gerekmez.
 
-## 1. Durdurma koşulları (bunlarda dur ve insana sor)
-1. Bilgisayar **Apple Silicon Mac değil** (Metal yok). Arka uç değişirse (CUDA/CPU) protokol sabitleri geçersiz olur;
-   kalibrasyonun (Faz 2) yeniden yapılması ve yeni bir protokol sürümü gerekir.
-2. RAM < 16 GB, ya da boş disk < 20 GB.
-3. Adım 3 veya 5'teki herhangi bir kontrol başarısız (testler, model SHA'sı, sanity birebir aynı değil, yük kabul kuralı).
-4. Dondurulmuş bir dosyayı değiştirme ihtiyacı: `docs/PROTOCOL.md`, `docs/PREREGISTRATION.md`,
-   `agentvar/analysis/confirmatory/`, `configs/main.yaml`, `agentvar/seeds.py`, `agentvar/env/tasks/`, `agentvar/env/faults.py`.
-5. Aynı hatada 3 farklı yaklaşım başarısız.
+## 1. Altın kurallar
+1. **Sayı uydurma yok.** Kullanıcıya ve belgelere yazdığın her sayı `runs/main/` veya `results/` altındaki makine
+   üretimli dosyalardan gelir. `docs/RESULTS_SUMMARY.md` elle yazılmaz, `make results-report` üretir.
+2. **Dondurulmuş dosyalara dokunma:** `docs/PROTOCOL.md`, `docs/PREREGISTRATION.md`, `agentvar/analysis/confirmatory/`,
+   `configs/main.yaml`, `agentvar/seeds.py`, `agentvar/env/tasks/`, `agentvar/env/faults.py`.
+3. **Veri silme veya üzerine yazma yok.** `runs/` altındaki hiçbir log silinmez. `schedule.json` yeniden üretilmez.
+   Başarısız ve `infra_error` episodlar elenmez.
+4. **GİT DONDURMA PENCERESİ (çok önemli).** Adım E'de koşu başladığı andan Adım F'deki arşiv commit'ine kadar:
+   - izlenen **hiçbir** dosyayı değiştirme (`docs/PROGRESS.md` dahil),
+   - commit atma, dal değiştirme, `git pull` yapma.
 
-## 2. Kurulum
-Gereken: macOS (Apple Silicon, tercihen fanlı: MacBook Pro / Mac mini / Mac Studio), Xcode Command Line Tools,
-`git`, `cmake`, [`uv`](https://docs.astral.sh/uv/), GitHub'a yazma erişimi (ve `gh` CLI, release için).
+   Neden: koşucu her başlatmada `git_sha`'yı okur. Bütünlük kontrolü (`agentvar/runner/integrity.py`) bütün blokta **tek
+   ve temiz** bir `git_sha` ister. Araya giren bir commit, kesintiden sonraki devamı reddettirir
+   (`scripts/start_main.sh`) ya da `INTEGRITY.md`'de "Sonuç: FAIL" verir. Böylece ~9 saatlik veri boşa gider.
+   `CLAUDE.md`'deki "her alt adımda PROGRESS güncelle" kuralı bu pencerede **askıdadır**. Notlarını sohbette tut,
+   PROGRESS'e Adım F'den sonra yaz. Bu sürede izlenmeyen dosyalar (ör. `runs/main/` içi) serbesttir.
+5. **Bayrakları ve sürümleri değiştirme:** `scripts/serve.sh` bayrakları (`-t 4` dahil; bu makinede çekirdek sayısı
+   farklı olsa bile), `third_party/llama.cpp` commit'i, `uv.lock`.
+6. Uzun beklemeyi bir alt ajana devretme. Koşuyu ana oturumdan, aşağıdaki script'lerle yönet.
+
+## 2. Durdurma koşulları (bunlarda dur ve kullanıcıya Türkçe, kısa bir soru sor)
+1. Bilgisayar Apple Silicon değil (`uname -m` ≠ `arm64`), RAM < 16 GB ya da boş disk < 25 GB.
+2. Fansız bir makine (MacBook Air): devam etmeden önce kullanıcıya ısınma riskini söyle ve onay iste.
+3. Adım A–D'deki bir başarı ölçütü sağlanmıyor: testler, model SHA'sı, `--version`, flags_hash, smoke, sanity, yük kabulü.
+4. Dondurulmuş bir dosyayı değiştirme ihtiyacı.
+5. Koşu sırasında: 192. episoddaki ara kontrol başarısız; `scripts/watch_run.sh` üst üste iki kez `STALE` veriyor ve
+   yeniden başlatma çözmüyor; `pmset -g therm` sürekli bir ısınma/güç kısıtı uyarısı gösteriyor;
+   `start_main.sh` "resume only at the same commit" hatası veriyor.
+   **Kendi başına dosya düzeltip devam etme.**
+6. Aynı hatada 3 farklı yaklaşım başarısız.
+7. Faz 7 incelemesi (Adım G) BLOCK veriyor ve düzeltme dondurulmuş bir dosyayı gerektiriyor.
+
+## Adım A — Ortamı sıfırdan kur
+Komutları depo kökünde çalıştır. `uv` ve `cmake` `~/.local/bin`'e kurulur. `Makefile` ve `scripts/start_main.sh` onları
+orada bulur, bu yüzden aşağıda her şey `make ...` ile çalışır (izin listesinde). `uv`'yi doğrudan çağırman gerekirse
+yolu tam yaz (`~/.local/bin/uv`). Pre-commit kancası `uv` çağırır. `.py` içeren bir commit "uv: command not found" ile
+düşerse aynı komutun başına `export PATH="$HOME/.local/bin:$PATH";` ekle.
+10 dakikayı aşabilecek komutları (`make llama`, `scripts/fetch_models.sh`, Adım D'deki `make run`) Bash
+`run_in_background` ile çalıştır ve bitiş bildirimini bekle. Ön planda zaman aşımına uğrayabilirler.
 
 ```bash
-git clone --recurse-submodules https://github.com/EmirSalmanDev/Bitirme.git
-cd Bitirme
-git checkout main && git pull
+# 0) Önkoşullar
+uname -m                                   # arm64
+xcode-select -p && git --version && make --version | head -1 && python3 --version
+sysctl -n hw.memsize machdep.cpu.brand_string; df -h .
+system_profiler SPHardwareDataType | grep -E "Model Name|Chip|Memory"
+# 1) uv (kullanıcı dizinine kurulur, sudo istemez) ve CMake (PyPI paketi, uv tool ile)
+command -v uv || ls ~/.local/bin/uv || curl -LsSf https://astral.sh/uv/install.sh | sh
+~/.local/bin/uv --version
+ls ~/.local/bin/cmake || ~/.local/bin/uv tool install cmake
+~/.local/bin/cmake --version
+# 2) llama.cpp (sabit commit), Python ortamı, testler
 git submodule update --init --recursive
-git -C third_party/llama.cpp rev-parse HEAD      # beklenen: dd099a6bf30c50627f6ae18915fbb687539a704d
-make setup                                         # uv sync + pre-commit
-make llama                                         # llama.cpp'yi Metal ile derler (birkaç dakika)
-third_party/llama.cpp/build/bin/llama-server --version   # "build 12413, commit dd099a6bf" görünmeli
-scripts/fetch_models.sh qwen3-4b                   # ~4.3 GB, sabit HF revizyonu, sonunda SHA yazar
+git -C third_party/llama.cpp rev-parse HEAD        # dd099a6bf30c50627f6ae18915fbb687539a704d
+make setup        # uv sync (Python 3.12'yi uv indirir) + pre-commit
+make check        # lint + testler: "... passed", hata yok
+make llama        # Metal derlemesi, birkaç dakika
+third_party/llama.cpp/build/bin/llama-server --version   # "build 12413" ve "dd099a6bf"
+# 3) Model (~4.3 GB, sabit HF revizyonu, kesilirse aynı komutla devam eder)
+scripts/fetch_models.sh qwen3-4b
 shasum -a 256 models/Qwen_Qwen3-4B-Instruct-2507-Q8_0.gguf
 # beklenen: 260b5b5b6ad73e44df81a43ea1f5c11c37007b6bac18eb3cd2016e8667c19662
 ```
-**Başarı ölçütü:** submodule commit'i, `--version` ve model SHA'sı birebir yukarıdaki gibi.
+- Xcode CLT yoksa (`xcode-select -p` hata veriyor): kullanıcıdan `xcode-select --install` çalıştırıp açılan pencerede
+  kurulumu onaylamasını iste ve bitince devam et.
+- SHA farklıysa `scripts/fetch_models.sh qwen3-4b` komutunu bir kez daha çalıştır (kaldığı yerden devam eder).
+  Yine farklıysa durdurma koşulu 3 geçerli.
 
-## 3. Doğrulama (sunucu gerektirmeyen + sunuculu)
+**Başarı ölçütü:** `make check` geçti. Submodule commit'i, `--version` çıktısı ve model SHA'sı birebir yukarıdaki gibi.
+
+## Adım B — Sunucu doğrulaması
 ```bash
-make check                       # lint + testler; "... passed" ve hata yok
-make server                      # "llama-server up on :8080 ... flags_hash 956a2dc5124b6057a82db25aa10a7cb57e22bfff0babc8615bbc982fcd7bd4c7"
-make smoke                       # "ALL PASS: True"
-make sanity                      # "SANITY IDENTICAL"
+make server      # "llama-server up on :8080 ... flags_hash 956a2dc5124b6057a82db25aa10a7cb57e22bfff0babc8615bbc982fcd7bd4c7"
+make smoke       # "ALL PASS: True"
+make sanity      # "SANITY IDENTICAL"
+git status --porcelain --untracked-files=no         # BOŞ olmalı (smoke/sanity yalnız izlenmeyen dosya yazar)
 ```
-**Başarı ölçütü:** dördü de geçer ve flags_hash tam olarak `956a2dc5…bd4c7` (bu değer `configs/main.yaml`'da
-`expected_flags_hash`; farklıysa koşucu zaten başlamaz). `scripts/serve.sh` içindeki `-t 4` gibi bayraklar protokol
-sabitidir; bu makinenin çekirdek sayısı farklı olsa bile **değiştirme**.
+**Başarı ölçütü:** dördü de sağlanır ve flags_hash tam olarak `956a2dc5…bd4c7`. Bu değer `configs/main.yaml`'da
+`expected_flags_hash` olarak durur; farklıysa koşucu zaten başlamaz.
 
-## 4. Yeni makineyi kayda geçir ve yük kabulünü yeniden doğrula
-1. `docs/ENVIRONMENT.md` sonuna bir bölüm ekle: `## 7. Faz 6 makinesi (devir)` — `sysctl hw.memsize hw.ncpu machdep.cpu.brand_string hw.perflevel0.physicalcpu`,
-   `system_profiler SPHardwareDataType` (seri numarası/UUID satırlarını **çıkar**), `sw_vers`, model SHA, llama.cpp commit,
-   flags_hash, smoke/sanity sonuç satırları.
-2. `docs/DECISIONS.md` tablosuna bir satır ekle (biçim: `Tarih | Faz | Karar | Alternatifler | Gerekçe | Geri alınabilir mi?`):
+## Adım C — Makineyi kayda geçir (dondurma penceresinden önceki son commit)
+1. Dal aç: `git switch -c phase/6-main-<makine-kısa-adı>` (ör. `phase/6-main-mbp-m4pro`).
+2. `docs/ENVIRONMENT.md` sonuna `## 7. Faz 6 makinesi (devir)` bölümü ekle. İçerik:
+   - `sysctl hw.memsize hw.ncpu machdep.cpu.brand_string hw.perflevel0.physicalcpu` çıktısı,
+   - `system_profiler SPHardwareDataType` (seri numarası, UUID ve Provisioning UDID satırlarını **çıkar**),
+   - `sw_vers`,
+   - model SHA, llama.cpp commit'i, flags_hash, smoke ve sanity sonuç satırları,
+   - uv ve cmake sürümleri.
+3. `docs/DECISIONS.md` tablosuna bir satır ekle. Biçim: `Tarih | Faz | Karar | Alternatifler | Gerekçe | Geri alınabilir mi?`
    `| <bugün> | 6 | Ana deney <makine modeli> üzerinde sıfırdan koşuldu (ön kayıt §13'teki Apple M5'ten donanım sapması; tek-makine ilkesi korunur). M5'teki 19 episodluk iptal edilmiş blok analize girmez | M5'te devam | M5 fansız, uzun yükte aşırı ısınma; tüm blok tek makinede olmalı | Hayır |`
-3. Değişiklikleri commit'le (ağaç temiz olmalı, koşucu kirli ağaçta çalışmaz):
+4. `docs/PROGRESS.md` → "Uzun koşular" bölümüne tek satır ekle:
+   `main: <bugün> başlıyor, makine <model>; koşu sırasında bu dosya güncellenmez (git dondurma penceresi)`.
+5. Commit'le:
    ```bash
-   git switch -c phase/6-main-<makine-kısa-adı>
-   git add docs/ENVIRONMENT.md docs/DECISIONS.md && git commit -m "docs: phase 6 machine handoff record"
+   git add docs/ENVIRONMENT.md docs/DECISIONS.md docs/PROGRESS.md && git commit -m "docs: phase 6 machine handoff record"
+   git status --porcelain --untracked-files=no      # BOŞ
    ```
-4. Yeni makinede kapalı-döngü yük kabulünü kısa bir koşuyla doğrula (domain `pilot`, analize girmez, ~10 dk):
-   ```bash
-   uv run python -m agentvar.runner.matrix --config configs/loadcheck.yaml --name loadcheck_handoff
-   uv run python -m agentvar.runner.integrity loadcheck_handoff
-   ```
-   **Başarı ölçütü:** `runs/loadcheck_handoff/INTEGRITY.md` başında `**Sonuç: OK**` ve yük kuralı satırında bütün değerler `True`.
+   Git kimliği ayarlı değilse kullanıcıdan adını ve e-postasını iste, `git config user.name/user.email` ile **yalnız bu
+   depo** için ayarla.
 
-## 5. Ana deneyi başlat (⏳ ~9 saat; makineye göre değişir)
-Ön koşullar: priz takılı, kapak açık (veya harici ekranla), uyku kapalı (`caffeinate` aşağıda), başka ağır uygulama yok,
-OS güncellemesi bekletilmiş. Isınma: `pmset -g therm` ara ara kontrol et.
+## Adım D — Yük kabulünü bu makinede yeniden doğrula (~10 dk, alan `pilot`, analize girmez)
 ```bash
-git status --porcelain --untracked-files=no   # BOŞ olmalı
-make server                                      # çalışmıyorsa
-mkdir -p runs/main
-nohup caffeinate -dimsu uv run python -m agentvar.runner.matrix --config configs/main.yaml > runs/main/runner.out 2>&1 &
-echo $! > runs/main/PID
+make run CONFIG=configs/loadcheck.yaml NAME=loadcheck_handoff
+make check-integrity BLOCK=loadcheck_handoff
 ```
-İzleme (20–30 dk'da bir; sürekli döngüde bekleme yapma):
-```bash
-cat runs/main/progress.json        # done/total, eta_min
-cat runs/main/HEARTBEAT            # 10 dk'dan eski ise koşucu takılmış olabilir
-tail -3 runs/main/runner.out
-pmset -g therm
-```
-- **Blok 0 bitince** (`done ≥ 192`) ara kontrol: `docs/` altında değil, geçici olarak şu komut:
-  `uv run python -m agentvar.runner.integrity main` — tam blok bitmediği için "eksik birim" görmen normal; ama
-  **seed uyuşmazlığı 0**, **kirli git False**, **yük kuralı True** olmalı. Değilse koşuyu durdur ve insana sor.
-- **Kesinti olursa** (elektrik, uyku, çökme): `make server` → aynı `nohup caffeinate ... matrix --config configs/main.yaml` komutu.
-  Koşucu `runs/main/schedule.json`'dan kaldığı yerden devam eder; **schedule.json'u silme/yeniden oluşturma**.
-  Arada `docs/PROGRESS.md` gibi dosyaları değiştirdiysen önce commit'le (temiz ağaç şart; farklı commit'ler kod aynı olduğu sürece kabul edilir).
-- `infra_error` episodları koşucu tarafından aynı seed'lerle otomatik yeniden denenir (en fazla 3); kayıtlar silinmez.
-- `docs/PROGRESS.md` → "Uzun koşular" bölümüne: blok, PID, başlama, ilerleme, son heartbeat (Türkçe, tek satır).
+**Başarı ölçütü:** `runs/loadcheck_handoff/INTEGRITY.md` başında `**Sonuç: OK**` ve yük kuralı satırındaki bütün
+değerler `True`. (`runs/loadcheck_handoff/` izlenmeyen bir dizindir; Adım F'deki commit'e girer.)
 
-## 6. Bitiş: bütünlük, arşiv, etiket (Faz 6 çıkış kapısı)
+## Adım E — Ana deney (⏳ ~9–10 saat) — GİT DONDURMA PENCERESİ BAŞLAR
+Kullanıcıya bir kez hatırlat: Mac prizde kalsın, kapak açık olsun, Claude Code penceresi kapanmasın. Sonra başlat:
 ```bash
-uv run python -m agentvar.runner.integrity main     # runs/main/INTEGRITY.md → "**Sonuç: OK**", 1152/1152
-uv run python scripts/archive_block.py main          # *.jsonl.gz + runs/MANIFEST.json
+scripts/start_main.sh       # temiz ağaç + aynı commit kontrolü, sunucu, nohup+caffeinate, runs/main/PID
 ```
-- 90 MB'tan büyük `.gz` dosyası varsa (MANIFEST'te `release_asset_required: true`):
-  `gh release create data-main-v1 runs/main/<dosya>.jsonl.gz --title "data-main-v1" --notes "Main block raw logs (see runs/MANIFEST.json)"`
-  ve o `.gz`'yi git'e ekleme. Diğer `.gz` dosyaları ve `MANIFEST.json`, `INTEGRITY.md`, `integrity.json`, `schedule.json`,
-  `progress.json`, `config_used.json`, `server_cmd.txt`, `server_restarts.log` (varsa) commit'lenir. Ham `.jsonl` git'e girmez (.gitignore).
-- `docs/PROGRESS.md`: Faz 6'yı `DONE (<tarih>, tag data-main-v1)` yap; kanıt satırları (INTEGRITY sonucu, birim sayısı,
-  yük kuralı, infra_error sayısı, medyan/p95 süre); "Sıradaki prompt: `PLAN.md Faz 7'yi yürüt.`".
+**İzleme döngüsü.** Şu komutu **arka planda** çalıştır (Bash `run_in_background`). Komut 25 dakikaya kadar bekler,
+bitince sana bildirim gelir:
 ```bash
-git add -A && git commit -m "exp: main block complete (1152/1152), integrity OK, archive + manifest"
-git switch main && git merge --no-ff phase/6-main-<makine-kısa-adı> -m "Merge phase 6: main experiment"
+scripts/watch_run.sh main 25
+```
+Çıktının son satırına göre hareket et:
+- `RESULT: TICK` → kullanıcıya tek satır durum yaz (done/total, eta, ısı), sonra komutu yeniden arka planda başlat.
+  Kullanıcıya en fazla saatte bir yaz; arada sessizce döngüye devam et.
+- `RESULT: DONE` → Adım F.
+- `RESULT: STALE` (heartbeat 10 dakikadan eski) veya `RESULT: RUNNER_NOT_RUNNING` →
+  `tail -40 runs/main/runner.out` ve `tail -40 runs/server/llama-server.log` ile incele, sonra:
+  ```bash
+  kill "$(cat runs/main/PID)" 2>/dev/null; scripts/serve.sh stop; scripts/serve.sh start; scripts/start_main.sh
+  ```
+  Koşucu `runs/main/schedule.json`'dan kaldığı yerden devam eder. Tamamlanan episodlar atlanır, yarım kalanlar yeni
+  `attempt` ile yeniden koşar. Yeniden başlatma iki kez sorunu çözmezse durdurma koşulu 5 geçerli.
+
+**Ara kontrol (zorunlu).** `done ≥ 192` olunca (ilk blok) bir kez şunu çalıştır:
+```bash
+make check-integrity BLOCK=main
+```
+Tam blok bitmediği için "eksik birim" görmek **normaldir**. Bakılacak üç şey:
+- seed uyuşmazlığı `0`,
+- `kirli git: False` ve köken sabitleri tek değerli `True`,
+- yük kuralı değerlerinin hepsi `True`.
+
+Değilse koşuyu durdur (`kill "$(cat runs/main/PID)"`) ve kullanıcıya sor. Bu komut yalnız `runs/main/` altına yazar;
+dondurma penceresini bozmaz.
+
+**Kesinti olursa** (elektrik, uyku, çökme, Claude oturumunun kapanması): koşucu `nohup` ile çalıştığı için oturum
+kapansa da sürer. Mac yeniden başladıysa `scripts/start_main.sh` çalıştır; script aynı commit'te olduğunu doğrular ve
+devam eder. `infra_error` episodlarını koşucu aynı seed'lerle en fazla 3 kez otomatik yeniden dener; kayıtlar silinmez.
+
+## Adım F — Bütünlük, arşiv, `data-main-v1` (Faz 6 çıkış kapısı) — DONDURMA PENCERESİ BİTER
+```bash
+make check-integrity BLOCK=main
+# runs/main/INTEGRITY.md → "**Sonuç: OK**", beklenen 1152, tamamlanan 1152, seed uyuşmazlığı 0
+make archive BLOCK=main          # *.jsonl.gz + runs/MANIFEST.json
+```
+- `Sonuç: OK` değilse arşivleme. `INTEGRITY.md`'deki sorunu kullanıcıya bildir ve dur. Bunun tek istisnası
+  `infra_error_final` birimleridir: bunlar silinmez, sayıları raporlanır. Bu durumda kullanıcıya sor.
+- `runs/MANIFEST.json`'da `release_asset_required: true` olan bir `.gz` varsa (> 90 MB), o dosyayı git'e **ekleme**;
+  Adım H'de ayrı teslim edilir. Ham `.jsonl` dosyaları zaten `.gitignore`'da.
+- `docs/PROGRESS.md`'yi güncelle:
+  - Faz 6 satırını `DONE (<tarih>, tag data-main-v1)` yap.
+  - Kanıt satırlarını ekle: INTEGRITY sonucu, birim sayısı, yük kuralı, infra_error sayısı, toplam süre. Hepsi
+    `runs/main/INTEGRITY.md` ve `runs/main/progress.json`'dan kopyalanır.
+  - Koşu sırasında yaşanan müdahaleleri tek satırlık notlar olarak ekle.
+```bash
+git add -A && git status --short | head -40     # runs/main/, runs/loadcheck_handoff/, runs/smoke|sanity, runs/MANIFEST.json, docs/PROGRESS.md (> 90 MB .gz varsa: git rm --cached)
+git commit -m "exp: main block complete (1152/1152), integrity OK, archive + manifest"
 git tag -a data-main-v1 -m "Main experiment data (1152 episodes), integrity OK"
-git push --follow-tags origin main
 ```
-**Faz 6 bitti sayılmak için:** INTEGRITY OK (1152/1152, seed uyuşmazlığı 0, temiz git, yük kuralı True), MANIFEST var,
-`data-main-v1` etiketi push'landı.
 
-## 7. Yapma listesi
-- Analizi koşup sonuçlara bakarak hiçbir şey değiştirme (Faz 7 ayrı; analiz dondurulmuş kodla yapılır).
-- Tekrar sayısını (r=6) değiştirme, blok ekleme, görev/seed/konfig düzenleme.
-- `runs/` altındaki hiçbir log'u silme veya üzerine yazma; `schedule.json`'u yeniden üretme.
-- `scripts/serve.sh` bayraklarını veya `third_party/llama.cpp` commit'ini değiştirme; `brew upgrade` yapma.
-- Başarısız/altyapı hatalı episodları elemek.
+## Adım G — Faz 7: dondurulmuş analiz ve rapor
+```bash
+make analysis DATA=runs/main OUT=results
+make analysis DATA=runs/main OUT=/tmp/agentvar_rerun          # determinizm kontrolü (depo dışı)
+shasum -a 256 results/numbers.json /tmp/agentvar_rerun/numbers.json   # iki hash EŞİT olmalı
+make results-report DATA=runs/main OUT=results SUMMARY=docs/RESULTS_SUMMARY.md
+make check
+```
+- Analiz bir hata verirse dondurulmuş koda dokunma. Hatayı kullanıcıya bildir ve dur (durdurma koşulu 4).
+- `DEMO=` parametresini **verme**: bu gerçek ana veridir.
+- **İnceleme (zorunlu kapı):** `methodology-reviewer` alt ajanını çalıştır. İnceleyeceği belgeler: `docs/RESULTS_SUMMARY.md`,
+  `results/` (`numbers.json`, tablolar, `exploratory/`), `runs/main/INTEGRITY.md`, `docs/PREREGISTRATION.md`.
+  Kontrol edeceği sorular:
+  - iddia düzeyleri PROTOCOL §8 sınıflandırmasıyla uyumlu mu,
+  - nedensellik dili doğru mu,
+  - keşifsel analizler etiketli mi,
+  - sıfır ayrışma üst sınırla mı verilmiş,
+  - donanım sapması belirtilmiş mi.
 
-## 8. İnsana (kullanıcıya) rapor
-Bitince Türkçe 5–8 satır: makine, toplam süre, 1152/1152 ve INTEGRITY sonucu, infra_error sayısı, yük kuralı, varsa
-sapmalar, ve sıradaki adım: orijinal geliştiricinin (ya da senin) `PLAN.md Faz 7'yi yürüt.` demesi.
+  Raporu `docs/reviews/phase7_main_review.md`'ye yazsın, `VERDICT: OK` veya `VERDICT: BLOCK` ile bitirsin.
+- BLOCK gelirse yalnız dondurulmamış rapor katmanında düzelt (`agentvar/reports/`, `agentvar/analysis/exploratory/`,
+  ardından `make results-report` ile yeniden üret), testleri koş ve yeniden incelet. En fazla 2 tur. Düzeltme dondurulmuş
+  bir dosyayı gerektiriyorsa durdurma koşulu 7 geçerli.
+- `VERDICT: OK` alınca:
+  - `docs/PROGRESS.md`'de Faz 7'yi `DONE (<tarih>, tag results-v1)` yap. Kanıt olarak `numbers.json` hash'ini, yeniden
+    koşu eşitliğini ve inceleme sonucunu yaz. "Sıradaki" alanına `Faz 9 (makale) — proje sahibi` yaz.
+  - `docs/DECISIONS.md`'ye satır ekle: Faz 6–7 devredilen makinede tek oturumda yürütüldü; birleştirmeyi proje sahibi yapar.
+```bash
+git add -A && git commit -m "analysis: phase 7 confirmatory analysis + report on main data (reviewer OK)"
+git tag -a results-v1 -m "Confirmatory results on data-main-v1"
+```
+
+## Adım H — Teslim
+Birleştirmeyi (`main`'e merge) proje sahibi yapar. Sen `main` dalına dokunma.
+1. Önce push'u dene:
+   ```bash
+   GIT_TERMINAL_PROMPT=0 git push origin phase/6-main-<makine-kısa-adı> data-main-v1 results-v1
+   ```
+2. Push başarısız olursa (yetki yok, kimlik doğrulama yok, depo bundle'dan klonlanmış) ya da başarılı olsa bile, her
+   durumda yedek bir paket üret:
+   ```bash
+   git bundle create ~/Desktop/Bitirme-faz6-7.bundle phase/6-main-<makine-kısa-adı> data-main-v1 results-v1
+   git bundle verify ~/Desktop/Bitirme-faz6-7.bundle
+   ```
+   Adım F'de > 90 MB olduğu için git dışında bırakılan `.gz` varsa onu da `~/Desktop/`'a kopyala.
+   `runs/MANIFEST.json`'da SHA'sı yazılıdır.
+3. Kullanıcıya, Masaüstündeki dosyaları proje sahibine göndermesini söyle. Proje sahibi bunları şöyle alır:
+   `git fetch <bundle> 'refs/heads/*:refs/remotes/devir/*' 'refs/tags/*:refs/tags/*'`.
+
+## Adım I — Kullanıcıya rapor (Türkçe, 5–10 satır)
+Raporda şunlar olsun:
+- makine ve toplam süre,
+- 1152/1152 ve INTEGRITY sonucu, infra_error sayısı, yük kuralı,
+- `numbers.json` hash eşitliği ve inceleme sonucu,
+- **ana sonucun sınıflandırması**: `docs/RESULTS_SUMMARY.md`'deki ifade ve sayılar aynen,
+- varsa sapmalar,
+- teslim yolu (push edildi mi, bundle nerede).
+
+Sayıları dosyalardan kopyala, yuvarlama ya da yorum ekleme.
+
+## Kapsam dışı (bu oturumda yapılmaz)
+- Faz 8 (tanı bloğu, C2; opsiyonel) ve Faz 9 (LaTeX makale, `v1.0`): proje sahibi yapar.
+- `main` dalına merge ve `main`'e push.
+- Analizi koşup sonuca bakarak herhangi bir konfigürasyonu, görevi, tekrar sayısını (r=6) veya eşiği değiştirmek.
+- `brew upgrade`, macOS güncellemesi, `scripts/serve.sh` veya llama.cpp değişikliği.
+
+## Oturum koparsa
+Kullanıcı Claude Code'u depo kökünde yeniden açıp şunu yazar:
+`docs/HANDOFF_PHASE6.md'yi oku ve kaldığın yerden devam et.`
+Yeni oturum hangi adımda kalındığını şuradan anlar:
+- `git log --oneline -3` ve `git tag`,
+- `runs/main/progress.json` ve `scripts/watch_run.sh main 1`.
+
+Koşu sürüyorsa (dondurma penceresi açıksa) doğrudan Adım E'nin izleme döngüsüne döner; PROGRESS'e yazmaz.

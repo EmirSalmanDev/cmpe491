@@ -1,5 +1,10 @@
 # MacBook’ta tek Terminal oturumunda çalıştırma
 
+> **Claude ajanıyla mı koşacaksın?** Bu sayfa yerine [`BASLA.md`](BASLA.md)'yi izle: 5 insan adımı + tek prompt; ajan
+> [`docs/HANDOFF_PHASE6.md`](docs/HANDOFF_PHASE6.md)'ye göre kurulum, ana deney, arşiv, analiz ve raporu yapar.
+> Bu sayfa elle (ajansız) koşu içindir. Her iki yolda da: **koşu başladıktan arşive kadar izlenen hiçbir dosyayı
+> değiştirme ve commit atma** — bütünlük kontrolü blokta tek ve temiz bir `git_sha` ister.
+
 Bu akış Apple Silicon Mac’te (arm64, Metal) ön kayıtlı ana deneyi çalıştırır. Deney 24 görev, 8 deney koşulu ve 6 tekrardan oluşur (1.152 episod). Pilot ölçümlerine göre yaklaşık 9 saat sürer. [Deney planı ve süre hesabı](docs/MAKEFILE_DENEY.md)
 
 ## 1. Boş Mac’te araçları kur

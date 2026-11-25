@@ -1,9 +1,9 @@
 # PROGRESS.md — Canlı durum (Claude günceller; yeni oturum buradan devam eder)
 
 **Şu anki faz:** Faz 6 — GEÇİCİ DEMO tamam (runs/demo6); ön kayıtlı ana deney (24×8×6, alan main) BEKLİYOR
-**Sıradaki prompt (yeni makinede ajan):** `docs/HANDOFF_PHASE6.md dosyasını oku ve Faz 6'yı yürüt.`
+**Sıradaki prompt (yeni makinede ajan):** `BASLA.md` adım 5'teki prompt (→ `docs/HANDOFF_PHASE6.md`, Faz 6 + Faz 7 tek oturum).
 **Açık engeller:** yok
-**Kullanıcıdan beklenen:** takım arkadaşına repo + HANDOFF talimatını iletmek. (İsteğe bağlı) Durai vd. 2026 PDF'i.
+**Kullanıcıdan beklenen:** takım arkadaşına repo + `BASLA.md`'yi iletmek; dönen bundle/branch'i `main`'e birleştirmek. (İsteğe bağlı) Durai vd. 2026 PDF'i.
 
 ## Faz durumu
 | Faz | Durum | Etiket | Not |

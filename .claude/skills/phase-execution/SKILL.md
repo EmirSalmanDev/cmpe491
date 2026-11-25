@@ -18,6 +18,7 @@ description: Procedure for executing one PLAN.md phase of the agentvar project e
 
 ## 3. Execute
 - Work through tasks in order; parallelize independent ones via subagents per `AGENTS.md` (give each: goal, PROTOCOL sections, allowed paths, done criterion, return format).
+- Exception: while a clean-tree block (main/pilot/diag/c2) runs, change no tracked file and make no commit until it is archived.
 - After each completed task: run the relevant tests, commit (`feat:`/`exp:`/...), tick the item in PROGRESS.md with a one-line result. Keep PROGRESS sufficient for a fresh session to resume after `/clear`.
 - Decisions: if a choice is reasonable and reversible, make it and append to `docs/DECISIONS.md` as
   `YYYY-MM-DD | Phase N | Decision | Alternatives | Why | Reversible?`. Do not ask the user.
