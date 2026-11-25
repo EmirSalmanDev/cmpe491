@@ -60,11 +60,15 @@ Bilmen gerekenler:
   PROGRESS.md'yi de bu sürede güncelleme.
 - Sayı uydurma, veri silme ve dondurulmuş dosyaları düzenleme yasak. Bana yazdığın her sayı runs/main/ veya results/
   altındaki dosyalardan gelsin.
-- Yalnız HANDOFF'taki durdurma koşullarında dur ve bana Türkçe kısa bir soru sor. Bunun dışında ara onay isteme.
+- Soru sorma kuralı HANDOFF §2'dedir. Kurulumda (Adım A–D) gerekirse sor; gereken bütün soruları koşu başlamadan
+  sor. Koşu başladıktan sonra gece boyunca ASLA soru sorup bekleme. §2(b)'deki önceden verilmiş kararları uygula,
+  not al ve sorunları sabah raporunda topla.
 - Bitince Adım H'ye göre teslim et (push dene, her durumda Masaüstüne bundle üret) ve Adım I'daki Türkçe raporu ver.
 ```
 
 ## Koşu sırasında
+- İlk ~45 dakika (kurulum, model indirme, kontroller) bilgisayarın başında ol. Claude sorularını bu sırada sorar.
+  "Koşu başladı" dedikten sonra sabaha kadar soru sormaz.
 - Kurulum sırasında Claude birkaç komut için onay isteyebilir (ör. uv kurulumu). Güvendiğin komutlar için
   "bir daha sorma" seçeneğini kullanabilirsin. Uzun koşuyu yöneten script'ler izin listesindedir, gece boyunca onay
   beklemez.
