@@ -110,3 +110,4 @@
 
 ## Uzun koşular
 (blok, PID, başlama, ilerleme, son heartbeat)
+- main: 2026-11-25 başlıyor, makine MacBook Pro (Apple M5, Mac17,2, 16 GB); koşu sırasında bu dosya güncellenmez (git dondurma penceresi)
