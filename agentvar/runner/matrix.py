@@ -18,6 +18,7 @@ import datetime as dt
 import json
 import pathlib
 import random
+import signal
 import subprocess
 import sys
 import threading
@@ -27,12 +28,13 @@ from typing import Any
 
 from agentvar.env.tasks import all_tasks
 from agentvar.runner.context import ROOT, RunContext
-from agentvar.runner.episode import EpisodeRunner
+from agentvar.runner.episode import EpisodeRunner, run_id_for
 from agentvar.runner.sanity import parse_cell
 from agentvar.seeds import H
 from agentvar.tracelog.writer import read_jsonl
 
 MAX_ATTEMPTS = 3
+PAUSED = 75
 
 
 def build_schedule(domain: str, task_ids: list[str], cells: list[str], reps: list[int]) -> list[dict[str, Any]]:
@@ -52,6 +54,33 @@ def resolve_tasks(spec: list[str] | str) -> list[str]:
 
 def _now() -> str:
     return dt.datetime.now().isoformat(timespec="seconds")
+
+
+def _row_key(row: dict[str, Any]) -> str:
+    cell = row["cell"]
+    return f"{row['block']}|{row['task_id']}|{cell['D']}{cell['S']}{cell['E']}|{row['rep']}"
+
+
+def _resume_state(ep_path: pathlib.Path) -> tuple[set[str], Counter[str], Counter[str]]:
+    done: set[str] = set()
+    infra: Counter[str] = Counter()
+    next_attempt: Counter[str] = Counter()
+    if ep_path.exists():
+        for row in read_jsonl(ep_path):
+            key = _row_key(row)
+            next_attempt[key] = max(next_attempt[key], row["attempt"] + 1)
+            if row["type"] == "episode":
+                if row["outcome"] == "infra_error":
+                    infra[key] += 1
+                else:
+                    done.add(key)
+    return done, infra, next_attempt
+
+
+def _write_json(path: pathlib.Path, value: Any) -> None:
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(value, indent=1), encoding="utf-8")
+    temporary.replace(path)
 
 
 def server_healthy(url: str) -> bool:
@@ -92,6 +121,7 @@ class Heartbeat:
 
     def __exit__(self, *exc: object) -> None:
         self._stop.set()
+        self._t.join()
         self.path.write_text(f"{_now()} stopped\n")
 
 
@@ -99,7 +129,11 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
     ap.add_argument("--name", default=None, help="run directory name (default: config 'name')")
+    ap.add_argument("--pause-at", type=float, help="monotonic deadline for starting new episodes")
     a = ap.parse_args()
+    pause_requested = threading.Event()
+    if a.pause_at is not None:
+        signal.signal(signal.SIGINT, lambda *_: pause_requested.set())
     ctx = RunContext.load(a.config)
     cfg = ctx.config
     domain = cfg["domain"]
@@ -111,80 +145,82 @@ def main() -> int:
     sched_path = out / "schedule.json"
     if sched_path.exists():
         schedule = json.loads(sched_path.read_text())
+        if a.pause_at is not None and schedule != build_schedule(domain, task_ids, cfg["cells"], cfg["reps"]):
+            raise RuntimeError(f"saved schedule does not match {a.config}: {sched_path}")
     else:
         schedule = build_schedule(domain, task_ids, cfg["cells"], cfg["reps"])
-        sched_path.write_text(json.dumps(schedule, indent=1))
+        _write_json(sched_path, schedule)
     (out / "server_cmd.txt").write_text((ROOT / "runs/server/server_cmd.txt").read_text())
-    (out / "config_used.json").write_text(
-        json.dumps(
-            {"config_path": str(a.config), "config_hash": ctx.config_hash, "git_sha": ctx.git_sha, "config": cfg},
-            indent=1,
-        )
+    _write_json(
+        out / "config_used.json",
+        {"config_path": str(a.config), "config_hash": ctx.config_hash, "git_sha": ctx.git_sha, "config": cfg},
     )
-    ep_path = out / "episodes.jsonl"
-
-    def state() -> tuple[set[str], Counter]:
-        done: set[str] = set()
-        infra: Counter = Counter()
-        if ep_path.exists():
-            for r in read_jsonl(ep_path):
-                if r["type"] != "episode":
-                    continue
-                key = f"{r['block']}|{r['task_id']}|{r['cell']['D']}{r['cell']['S']}{r['cell']['E']}|{r['rep']}"
-                if r["outcome"] == "infra_error":
-                    infra[key] += 1
-                else:
-                    done.add(key)
-        return done, infra
+    done, infra, next_attempt = _resume_state(out / "episodes.jsonl")
 
     def key_of(u: dict[str, Any]) -> str:
         c = parse_cell(u["cell"])
         return f"{u['block']}|{u['task_id']}|{c.D}{c.S}{c.E}|{u['rep']}"
 
     runner = EpisodeRunner(ctx, out, cfg.get("load"))
-    t_start = time.time()
+    t_start = time.monotonic()
     n_new = 0
+
+    def write_progress() -> None:
+        remaining = sum(1 for unit in schedule if key_of(unit) not in done and infra[key_of(unit)] < MAX_ATTEMPTS)
+        per_cell = Counter(unit["cell"] for unit in schedule if key_of(unit) in done)
+        elapsed = time.monotonic() - t_start
+        _write_json(
+            out / "progress.json",
+            {
+                "time": _now(),
+                "done": len(done),
+                "total": len(schedule),
+                "remaining": remaining,
+                "per_cell_done": dict(sorted(per_cell.items())),
+                "infra_error_final": sorted(x for x, n in infra.items() if n >= MAX_ATTEMPTS),
+                "eta_min": round(elapsed / n_new * remaining / 60, 1) if n_new else None,
+            },
+        )
+
     try:
         with Heartbeat(out / "HEARTBEAT") as hb:
             for i, u in enumerate(schedule):
-                done, infra = state()
                 k = key_of(u)
                 if k in done:
                     continue
                 if infra[k] >= MAX_ATTEMPTS:
                     continue
+                if pause_requested.is_set() or (a.pause_at is not None and time.monotonic() >= a.pause_at):
+                    write_progress()
+                    print(f"PAUSED {len(done)}/{len(schedule)} units; resume with the same config and run name")
+                    return PAUSED
                 cell = parse_cell(u["cell"])
                 hb.current = f"{i + 1}/{len(schedule)} {k}"
                 if not server_healthy(ctx.server_url):
                     restart_server(out, ctx.server.flags_hash)
-                ep = runner.run(tasks[u["task_id"]], cell, u["rep"], domain=domain, block=u["block"], attempt=infra[k])
+                attempt = next_attempt[k]
+                # S1 can write its schedule before the first step is logged.
+                while cell.S:
+                    run_id = run_id_for(domain, u["block"], u["task_id"], cell, u["rep"], attempt)
+                    if not (out / "bg_schedule" / f"{run_id}.json").exists():
+                        break
+                    attempt += 1
+                ep = runner.run(tasks[u["task_id"]], cell, u["rep"], domain=domain, block=u["block"], attempt=attempt)
+                if ep.outcome == "infra_error":
+                    infra[k] += 1
+                else:
+                    done.add(k)
                 n_new += 1
                 print(
                     f"[{_now()}] {i + 1}/{len(schedule)} {ep.run_id}: {ep.outcome} calls={ep.n_llm_calls} "
                     f"{ep.wall_ms / 1000:.1f}s",
                     flush=True,
                 )
-                done, infra = state()
-                elapsed = time.time() - t_start
-                remaining = sum(1 for x in schedule if key_of(x) not in done and infra[key_of(x)] < MAX_ATTEMPTS)
-                per_cell = Counter(x["cell"] for x in schedule if key_of(x) in done)
-                (out / "progress.json").write_text(
-                    json.dumps(
-                        {
-                            "time": _now(),
-                            "done": len(done),
-                            "total": len(schedule),
-                            "remaining": remaining,
-                            "per_cell_done": dict(sorted(per_cell.items())),
-                            "infra_error_final": sorted(x for x, n in infra.items() if n >= MAX_ATTEMPTS),
-                            "eta_min": round(elapsed / max(n_new, 1) * remaining / 60, 1),
-                        },
-                        indent=1,
-                    )
-                )
+                write_progress()
     finally:
         runner.close()
-    done, infra = state()
+    if not n_new:
+        write_progress()
     print(f"FINISHED {len(done)}/{len(schedule)} units; infra_error_final={sum(1 for n in infra.values() if n >= 3)}")
     return 0
 

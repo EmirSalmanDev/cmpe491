@@ -74,10 +74,13 @@ def check(name: str) -> tuple[dict[str, Any], bool]:
     rep["git_dirty"] = any(str(g).endswith("-dirty") for g in rep["provenance"]["git_sha"])
     ok &= rep["provenance_uniform"] and not rep["git_dirty"]
 
-    # load evidence
-    n_calls = Counter(s_["run_id"] for s_ in steps)
+    # Interrupted attempts have no episode summary. Verify their seeds and
+    # provenance above, but measure realised load on recorded episodes.
+    episode_ids = {e["run_id"] for e in eps}
+    episode_steps = [s for s in steps if s["run_id"] in episode_ids]
+    n_calls = Counter(s_["run_id"] for s_ in episode_steps)
     load: dict[str, dict[str, list]] = defaultdict(lambda: {"loaded": [], "late": [], "mean": [], "gt1": []})
-    for s_ in steps:
+    for s_ in episode_steps:
         smp = s_["serving"].get("active_slots_samples") or []
         if not smp:
             continue
