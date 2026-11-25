@@ -1,0 +1,48 @@
+.DEFAULT_GOAL := help
+.PHONY: help plan server stop main demo main-status demo-status main-check demo-check main-archive
+
+UV ?= uv
+PY := $(UV) run --locked python
+MAX_SECONDS ?= 36000
+export MAX_SECONDS
+unexport MODEL PORT PARALLEL RUNDIR
+
+help:
+	@echo "make -f Makefile.experiment plan"
+	@echo "make -f Makefile.experiment server | stop"
+	@echo "make -f Makefile.experiment main | demo [MAX_SECONDS=36000]"
+	@echo "make -f Makefile.experiment main-status | demo-status"
+	@echo "make -f Makefile.experiment main-check | demo-check | main-archive"
+
+plan:
+	@echo "main: 24 tasks x 8 cells x 6 reps = 1152 episodes; Apple Silicon / Metal; runs/main"
+	@echo "demo: 3 tasks x 8 cells x 4 reps = 96 episodes; WSL2 or macOS; runs/demo/long"
+	@echo "Runner time budget per invocation: MAX_SECONDS (default 36000)"
+
+server:
+	scripts/serve.sh start
+
+stop:
+	scripts/serve.sh stop
+
+main:
+	@case "$$(uname -s)/$$(uname -m)" in Darwin/arm64) ;; *) echo "Main requires Apple Silicon / Metal. On Windows use WSL2 and the demo target." >&2; exit 2;; esac
+	caffeinate -dimsu $(PY) -m scripts.experiment main
+
+demo:
+	$(PY) -m scripts.experiment demo
+
+main-status:
+	$(PY) -m scripts.experiment main --status
+
+demo-status:
+	$(PY) -m scripts.experiment demo --status
+
+main-check:
+	$(PY) -m agentvar.runner.integrity main
+
+demo-check:
+	$(PY) -m agentvar.runner.integrity demo/long
+
+main-archive: main-check
+	$(PY) scripts/archive_block.py main
