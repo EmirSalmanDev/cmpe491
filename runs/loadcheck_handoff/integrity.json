@@ -1,0 +1,79 @@
+{
+ "bg_schedule_exhausted": 0,
+ "block": "loadcheck_handoff",
+ "duplicates": [],
+ "episode_wall_s": {
+  "S1": {
+   "mean": 25.513361122310016,
+   "median": 24.6702981874987,
+   "n": 16,
+   "p95": 36.79621404199861
+  }
+ },
+ "git_dirty": false,
+ "infra_error_rows": 0,
+ "load": {
+  "S1E0": {
+   "frac_any_gt1": 1.0,
+   "frac_loaded": 1.0,
+   "frac_loaded_second_half": 1.0,
+   "mean_active": 3.9687441486632267,
+   "n_calls": 77
+  },
+  "S1E1": {
+   "frac_any_gt1": 1.0,
+   "frac_loaded": 1.0,
+   "frac_loaded_second_half": 1.0,
+   "mean_active": 3.978109348295131,
+   "n_calls": 77
+  }
+ },
+ "load_rule": {
+  "s1_E_mean_diff_le_0.25": true,
+  "s1_loaded_ge_0.8": true,
+  "s1_second_half_ge_0.8": true
+ },
+ "missing": [],
+ "ok": true,
+ "outcomes_by_cell": {
+  "D0S1E0": {
+   "fail_budget": 1,
+   "fail_verifier": 2,
+   "success": 5
+  },
+  "D0S1E1": {
+   "fail_budget": 1,
+   "fail_verifier": 3,
+   "success": 4
+  }
+ },
+ "provenance": {
+  "config_hash": [
+   "3315e1f81eb5783daf4e71c712c72e037240509cc1c2dffa30ffa567a77bd508"
+  ],
+  "domain": [
+   "pilot"
+  ],
+  "git_sha": [
+   "5d014dc6b90c0d9572e1bdf573652caa2d6d3519"
+  ],
+  "model": [
+   {
+    "file_sha256": "260b5b5b6ad73e44df81a43ea1f5c11c37007b6bac18eb3cd2016e8667c19662",
+    "name": "Qwen3-4B-Instruct-2507",
+    "quant": "Q8_0"
+   }
+  ],
+  "server": [
+   {
+    "commit": "dd099a6bf30c50627f6ae18915fbb687539a704d",
+    "flags_hash": "956a2dc5124b6057a82db25aa10a7cb57e22bfff0babc8615bbc982fcd7bd4c7"
+   }
+  ]
+ },
+ "provenance_uniform": true,
+ "seed_mismatches": [],
+ "unexpected": [],
+ "units_completed": 16,
+ "units_expected": 16
+}

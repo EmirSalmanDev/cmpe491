@@ -81,3 +81,37 @@ Model: Qwen3-4B-Instruct-2507 Q8_0, bayraklar §4, `flags_hash 956a2dc5124b6057a
 | `POST /slots/<id>?action=erase` | **501** — bu sürümde `--slot-save-path` gerektiriyor. `cache_prompt=false` + `--cache-ram 0` ile önceki KV kullanılmadığı (`cache_n=0`) için slot silme kullanılmıyor; Faz 2 kalibrasyonunda (b) "farklı önceki istek geçmişi" ile ayrıca test edilecek. |
 
 "Üç aynı çıktı determinizm kanıtı değildir" — bu yalnız işlevsellik testidir; determinizm Faz 1 sağlaması ve Faz 2 kalibrasyonunda ölçülür.
+
+## 7. Faz 6 makinesi (devir)
+Ana deney (1152 episod, alan `main`) bu makinede sıfırdan koşuldu (2026-11-25). Ön kayıttaki fansız MacBook Air (Apple M5)
+yerine aynı yonga ailesinde (Apple M5) fanlı bir MacBook Pro; tek-makine ilkesi korunur (bkz. `docs/DECISIONS.md`).
+
+```
+$ sysctl hw.memsize hw.ncpu machdep.cpu.brand_string hw.perflevel0.physicalcpu
+hw.memsize: 17179869184
+hw.ncpu: 10
+machdep.cpu.brand_string: Apple M5
+hw.perflevel0.physicalcpu: 4
+
+$ system_profiler SPHardwareDataType   (seri no, UUID, Provisioning UDID çıkarıldı)
+      Model Name: MacBook Pro
+      Model Identifier: Mac17,2
+      Model Number: MDE54LL/A
+      Chip: Apple M5
+      Total Number of Cores: 10 (4 Super and 6 Efficiency)
+      Memory: 16 GB
+      System Firmware Version: 20457.1.29
+      OS Loader Version: 18000.161.10.701.1
+
+$ sw_vers
+ProductName:		macOS
+ProductVersion:		26.7.1
+BuildVersion:		25G241
+```
+- Model SHA-256: `260b5b5b6ad73e44df81a43ea1f5c11c37007b6bac18eb3cd2016e8667c19662` (beklenenle aynı).
+- llama.cpp: `dd099a6bf30c50627f6ae18915fbb687539a704d`; `llama-server --version` → `version: 1.0.0-dev (build 12413, commit dd099a6bf)`, AppleClang 21.0.0.21000334.
+- `make server` → `llama-server up on :8080 ..., flags_hash 956a2dc5124b6057a82db25aa10a7cb57e22bfff0babc8615bbc982fcd7bd4c7`.
+- `make smoke` → `ALL PASS: True -> runs/smoke/smoke.json`.
+- `make sanity` → `SANITY IDENTICAL -> runs/sanity/run03`.
+- `make check` → `798 passed, 1 skipped`.
+- uv 0.13.10 (e3e7c1eac 2026-11-24, aarch64-apple-darwin); cmake 4.4.5 (`uv tool install cmake`). sudo/Homebrew kullanılmadı.
