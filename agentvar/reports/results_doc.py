@@ -61,6 +61,34 @@ def main() -> None:
     exp_p = R / "exploratory" / "s_identity.json"
     ex = json.loads(exp_p.read_text()) if exp_p.exists() else {}
     d = n["meta.delta"]
+    det_p = R / "details.json"
+    det = json.loads(det_p.read_text()) if det_p.exists() else {}
+    th_det = det.get("contrasts", {}).get("theta", {})
+    th_pt, th_tasks = th_det.get("per_task") or [], th_det.get("tasks") or []
+    nz = [(t, v) for t, v in zip(th_tasks, th_pt, strict=True) if v]
+    if th_pt and th_tasks:
+        sd_b = n.get("theta.s_discordance.bound")
+        theta_conc = (
+            f"\n- Yoğunlaşma (açıklama; sınıf değişmez): görev düzeyi (tüm-çift) θ katkıları {len(th_pt)} görevin "
+            f"{len(th_pt) - len(nz)}'inde 0; sıfırdan farklı olanlar: "
+            + (", ".join(f"{t} ({f(v)})" for t, v in nz) if nz else "yok")
+            + ". Sınıf ön kayıtlı yöntem A'dan gelir; ancak sonuç az sayıda göreve dayanır"
+            + (
+                f" ve birlikte raporlanan S-uyuşmazlık sınırı (±{f(sd_b)}) δ = {d} değerinden geniştir"
+                if sd_b is not None and sd_b > d
+                else ""
+            )
+            + ". Bu durum makalede sınırlılık olarak belirtilmelidir."
+        )
+    else:
+        theta_conc = ""
+    hw_note = (
+        ""
+        if a.demo
+        else "\n- Donanım sapması (ön kayıt §13): ana blok, ön kayıttaki fansız Apple M5 MacBook Air yerine tek bir "
+        "Apple M5 MacBook Pro'da (Mac17,2) sıfırdan koşuldu; Air'de ısınma nedeniyle durdurulan 19 episodluk blok "
+        "(`runs/main_aborted_m5_20261117/`) analize girmez (`docs/DECISIONS.md`, `docs/ENVIRONMENT.md` §7)."
+    )
     banner = f"> ⚠️ **{a.demo}**\n\n" if a.demo else ""
     cell_rows = "\n".join(
         f"| {c} | {f(n.get(f'cells.{c}.success'))} | {f(n.get(f'cells.{c}.V'))} | {f(n.get(f'cells.{c}.distance'))} |"
@@ -144,7 +172,7 @@ def main() -> None:
 - Ön kayıtlı yük kabulü (D0 kapsamı): **{"sağlandı" if la else "SAĞLANMADI"}**{"" if not restricted else " → S hakkında iddia kurulmaz"}:
   en düşük yüklü çağrı payı {f(n.get("load.accept.min_loaded_share"), 2)} (ikinci yarı {f(n.get("load.accept.min_second_half_loaded_share"), 2)}),
   |E1−E0| ort. aktif slot farkı {f(n.get("load.accept.abs_E1_minus_E0_mean_active"), 3)}, S0 kontrolünde >1 slot payı {f(n.get("load.accept.s0_share_any_gt1"), 3)}.
-- {extremes}
+- {extremes}{hw_note}
 
 ## 2. Hücreler
 | hücre | başarı | V | eylem uzaklığı |
@@ -157,7 +185,7 @@ def main() -> None:
 θ = **{f(n["theta.point"])}**, %{lvl} aralık [{f(n["theta.ci_low"])}, {f(n["theta.ci_high"])}] ({interval_source(n, "theta")}) → sınıf **{th}**.
 Yorum: {theta_claim}.
 Ayrık-çift nokta tahmini {f(n["theta.point"])}, tüm-çift tahmini {f(n.get("theta.point_allpairs"))}; S-uyuşmazlık k/N = {n.get("theta.s_discordance.k")}/{n.get("theta.s_discordance.N")}
-(sınır ±{f(n.get("theta.s_discordance.bound"))}); düşen/kullanılamayan çift {n.get("contrast.theta.pairs_dropped")}/{n.get("contrast.theta.pairs_unusable")}.
+(sınır ±{f(n.get("theta.s_discordance.bound"))}); düşen/kullanılamayan çift {n.get("contrast.theta.pairs_dropped")}/{n.get("contrast.theta.pairs_unusable")}.{theta_conc}
 
 ## 4. Kontrast ailesi (RQ1)
 | kontrast | nokta | %{lvl} aralık | aralık kaynağı | sınıf | Holm (α=0.05) |
@@ -184,7 +212,7 @@ Nitel örnekler (`{a.results}/examples/`): {", ".join(examples) if examples else
 {explo}
 
 ## 8. Sınırlılıklar
-Tek küçük kuantize model, tek makine/arka uç, sabit görev paneli (gelecek görevlere genelleme yok), r = {n["meta.r"]} ile sınırlı güç,
+Tek küçük kuantize model, tek makine/arka uç{"" if a.demo else " (ön kayıttan donanım sapması: M5 MacBook Air yerine M5 MacBook Pro)"}, sabit görev paneli (gelecek görevlere genelleme yok), r = {n["meta.r"]} ile sınırlı güç,
 S1 gerçekleşen yükünün duvar saatine bağlılığı, logprob'ların grammar öncesi dağılım olması. {"**Bu bir DEMO'dur: " + str(n["meta.n_tasks"]) + " görev ve r=" + str(n["meta.r"]) + " ile ön kayıtlı tasarımın (24 görev × r=6) çok altındadır; hiçbir sayı bulgu olarak kullanılamaz.**" if a.demo else ""}
 """
     pathlib.Path(a.out).write_text(doc, encoding="utf-8")

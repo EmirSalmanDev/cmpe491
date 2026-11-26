@@ -1,7 +1,7 @@
 # PROGRESS.md — Canlı durum (Claude günceller; yeni oturum buradan devam eder)
 
-**Şu anki faz:** Faz 6 — GEÇİCİ DEMO tamam (runs/demo6); ön kayıtlı ana deney (24×8×6, alan main) BEKLİYOR
-**Sıradaki prompt (yeni makinede ajan):** `BASLA.md` adım 5'teki prompt (→ `docs/HANDOFF_PHASE6.md`, Faz 6 + Faz 7 tek oturum).
+**Şu anki faz:** Faz 6 + Faz 7 DONE (devredilen makine, MacBook Pro M5; etiketler data-main-v1, results-v1)
+**Sıradaki:** Faz 9 (makale) — proje sahibi. Önce `phase/6-main-mbp-m5` dalını/bundle'ı `main`'e birleştir. Makale için açık inceleme maddeleri: `docs/reviews/phase7_main_review.md` (M3, m1–m7; θ tek göreve (c03) dayanır).
 **Açık engeller:** yok
 **Kullanıcıdan beklenen:** takım arkadaşına repo + `BASLA.md`'yi iletmek; dönen bundle/branch'i `main`'e birleştirmek. (İsteğe bağlı) Durai vd. 2026 PDF'i.
 
@@ -15,7 +15,7 @@
 | 4 Pilot | DONE | tasks-v2 | öneri r=6/A, δ=0.10 |
 | 5 Dondurma 🧑 | DONE (danışman onayı 2026-11-17) | protocol-v3, analysis-v1 | |
 | 6 Ana deney ⏳ | DONE (2026-11-26, tag data-main-v1) | data-main-v1 | MacBook Pro M5, 1152/1152, INTEGRITY OK |
-| 7 Analiz | DEMO ile hazır (ana veri bekleniyor) | results-v1 | |
+| 7 Analiz | DONE (2026-11-26, tag results-v1) | results-v1 | θ precise bound; reviewer OK |
 | 8 Tanı + C2 (ops.) | TODO | — | |
 | 9 Makale + v1.0 | TODO | v1.0 | |
 
@@ -115,3 +115,5 @@
 - Faz 6 kanıt (`runs/main/INTEGRITY.md`): **Sonuç: OK**; beklenen 1152, tamamlanan 1152, eksik 0, yinelenen 0; infra_error satırı 0, infra_error_final 0; seed uyuşmazlığı 0; köken sabitleri tek değerli True, kirli git False; yük kuralı {s1_loaded_ge_0.8: True, s1_second_half_ge_0.8: True, s1_E_mean_diff_le_0.25: True, s0_no_concurrency: True}; arka plan takvimi tükenen episod 0.
 - Ara kontrol (192 episod, 22:56): seed uyuşmazlığı 0, kirli git False, yük kuralı hepsi True. Gece boyunca `pmset -g therm` uyarısı yok; §2(b) kararlarından hiçbiri gerekmedi.
 - Arşiv: `make archive BLOCK=main` → `runs/main/episodes.jsonl.gz` (13087008 bayt, sha256 `4b9df0b0…`), `bg.jsonl.gz`; `runs/MANIFEST.json`; release asset gerekmedi (> 90 MB parça yok).
+- Faz 7 kanıt: `make analysis DATA=runs/main OUT=results` → `numbers.json` sha256 `cb36e1739d845d34cc7358ccab30f7f682fd704ae8bab115714dface42dbabfc`; depo dışı yeniden koşu aynı hash (determinizm OK). `make results-report` → `docs/RESULTS_SUMMARY.md`; `make check` 798 passed, 1 skipped.
+- methodology-reviewer (`docs/reviews/phase7_main_review.md`): VERDICT OK; M1 (θ tek göreve yoğunlaşması açıklaması) ve M2 (donanım sapması) rapor katmanında (`agentvar/reports/results_doc.py`) düzeltildi, yeniden kontrol VERDICT OK. M3, m1–m7 makale fazına açık.
