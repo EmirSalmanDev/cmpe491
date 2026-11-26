@@ -1,0 +1,28 @@
+{
+ "files": {
+  "runs/main/bg.jsonl": {
+   "bytes": 906124,
+   "lines": 3811,
+   "release_asset_required": false,
+   "sha256": "711aa874d3975c687281063928a3e1c1623d30d4933d53929ecd0e06788173e4"
+  },
+  "runs/main/bg.jsonl.gz": {
+   "bytes": 75890,
+   "lines": null,
+   "release_asset_required": false,
+   "sha256": "ff8b7f8e2ac8de2714fe19bdfce3cb77cf6170f1891c38472daed6233f21484e"
+  },
+  "runs/main/episodes.jsonl": {
+   "bytes": 48668984,
+   "lines": 9309,
+   "release_asset_required": false,
+   "sha256": "cec1166675aabc78343735174a83792d6d72592a4e0845884607d5c2749b62b3"
+  },
+  "runs/main/episodes.jsonl.gz": {
+   "bytes": 13087008,
+   "lines": null,
+   "release_asset_required": false,
+   "sha256": "4b9df0b08889b6c7553a36cec28d3c9a1ba43fa440a0535d299094855221e3b7"
+  }
+ }
+}

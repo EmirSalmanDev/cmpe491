@@ -1,0 +1,18 @@
+{
+ "time": "2026-11-26T04:06:31",
+ "done": 1152,
+ "total": 1152,
+ "remaining": 0,
+ "per_cell_done": {
+  "D0S0E0": 144,
+  "D0S0E1": 144,
+  "D0S1E0": 144,
+  "D0S1E1": 144,
+  "D1S0E0": 144,
+  "D1S0E1": 144,
+  "D1S1E0": 144,
+  "D1S1E1": 144
+ },
+ "infra_error_final": [],
+ "eta_min": 0.0
+}

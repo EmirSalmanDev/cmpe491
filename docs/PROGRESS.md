@@ -14,7 +14,7 @@
 | 3 Görevler | DONE | tasks-v1 | 24+4 görev, audit PASS |
 | 4 Pilot | DONE | tasks-v2 | öneri r=6/A, δ=0.10 |
 | 5 Dondurma 🧑 | DONE (danışman onayı 2026-11-17) | protocol-v3, analysis-v1 | |
-| 6 Ana deney ⏳ | DEMO yapıldı; ana blok bekliyor | data-main-v1 | |
+| 6 Ana deney ⏳ | DONE (2026-11-26, tag data-main-v1) | data-main-v1 | MacBook Pro M5, 1152/1152, INTEGRITY OK |
 | 7 Analiz | DEMO ile hazır (ana veri bekleniyor) | results-v1 | |
 | 8 Tanı + C2 (ops.) | TODO | — | |
 | 9 Makale + v1.0 | TODO | v1.0 | |
@@ -111,3 +111,7 @@
 ## Uzun koşular
 (blok, PID, başlama, ilerleme, son heartbeat)
 - main: 2026-11-25 başlıyor, makine MacBook Pro (Apple M5, Mac17,2, 16 GB); koşu sırasında bu dosya güncellenmez (git dondurma penceresi)
+- main: TAMAM. Başlatma 2026-11-25 21:52:53 (`start_main.sh`, git `5d014dc`), ilk episod 21:53:29, son episod 2026-11-26 04:06:31 (`runs/main/runner.out`, `progress.json`); toplam ≈6 sa 14 dk. Tek başlatma, yeniden başlatma/kesinti yok.
+- Faz 6 kanıt (`runs/main/INTEGRITY.md`): **Sonuç: OK**; beklenen 1152, tamamlanan 1152, eksik 0, yinelenen 0; infra_error satırı 0, infra_error_final 0; seed uyuşmazlığı 0; köken sabitleri tek değerli True, kirli git False; yük kuralı {s1_loaded_ge_0.8: True, s1_second_half_ge_0.8: True, s1_E_mean_diff_le_0.25: True, s0_no_concurrency: True}; arka plan takvimi tükenen episod 0.
+- Ara kontrol (192 episod, 22:56): seed uyuşmazlığı 0, kirli git False, yük kuralı hepsi True. Gece boyunca `pmset -g therm` uyarısı yok; §2(b) kararlarından hiçbiri gerekmedi.
+- Arşiv: `make archive BLOCK=main` → `runs/main/episodes.jsonl.gz` (13087008 bayt, sha256 `4b9df0b0…`), `bg.jsonl.gz`; `runs/MANIFEST.json`; release asset gerekmedi (> 90 MB parça yok).
