@@ -1,0 +1,88 @@
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{What the results say about this system.}
+On the tested system, the three interventions contributed to rerun disagreement in very different ways. Under greedy
+decoding in a clean environment, the agent was fully reproducible at the level of verified outcomes, with or without
+concurrent server load: both cells had $V=0$, and no loaded run differed in outcome from its unloaded partner. The
+bounded environment perturbation was the only intervention whose effect on disagreement was classified as
+informative. The effect of sampling at the tested temperature was inconclusive, so we cannot say whether it is
+negligible or practically relevant on this panel. For the main question, the load $\times$ environment interaction
+under greedy decoding, the preregistered result is a precise bound within $\pm\metaDelta{}$.
+
+\paragraph{Load is not inert, but its effect is rare.}
+A precise bound on $\theta$ and a zero-event bound on the load contrast in the clean environment could be misread as
+``server load does not matter''. The exploratory paired comparison argues against that reading. Load shifted the
+log-probabilities of every greedy focal call that we could compare, which agrees with the expectation that batched
+inference on this server is not batch-invariant~\citep{he2025defeating}.
+In most calls this shift did not change the greedy choice, but in a small number of runs it did, and in task
+\task{\concThetaTasksNonzero{}} it turned verified successes into failures. All load-induced outcome changes under
+greedy decoding occurred in the perturbed environment. This pattern is consistent with the idea that load-induced
+numerical noise matters mainly where the environment has already moved the agent into a state with a close decision,
+which is the mechanism that motivated the interaction estimand. The pattern is exploratory, it is concentrated in one
+task, and the observed zero in the clean environment is not evidence of absence; it should be read as a hypothesis for
+a dedicated study, not as a finding about load in general.
+
+\paragraph{Why the interaction is small although load acts in E1.}
+The interaction is defined on $V$, the within-cell disagreement probability. When load moves several runs of the same
+task in the same direction, as it did in task \task{\concThetaTasksNonzero{}}, within-cell disagreement can stay the same
+or even fall, while the success rate changes. $V$ is the preregistered and appropriate measure for the question of
+rerun disagreement, but it is not a measure of directional shifts in success. A study that targets the effect of load
+on success itself would need a different estimand, such as the paired difference in success between loaded and
+unloaded runs.
+
+\paragraph{Practical reading.}
+For practitioners who rerun a local agent to check a result, the findings suggest, for this kind of system, that
+environment variability can be a substantial source of rerun disagreement, and that greedy decoding on a single local
+server reproduced its completions in a stable environment even under concurrent load in every observed pair (with the
+reported upper bound, not as proof of zero effect). Log-probabilities under load,
+however, were not bit-identical, and in the perturbed environment the paired comparison shows that rare outcome changes
+do occur.
+Evaluations that compare agents should therefore fix and report the serving conditions together with the decoding
+settings~\citep[cf.][]{kapoor2024agentsthatmatter,miller2024errorbars}.
+
+\subsection{Limitations}\label{sec:limitations}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{One small quantized model.} All results concern a single model with about four billion parameters in
+  an 8-bit quantized format. Larger or differently quantized models may have different decision margins and therefore
+  different sensitivity to load and perturbation.
+  \item \textbf{One machine and backend.} All runs used one Apple-Silicon machine with the Metal backend and one fixed
+  llama.cpp commit. The main block ran on a different machine than the preregistered one (an Apple M5 MacBook Pro instead
+  of a fanless Apple M5 MacBook Air, after thermal problems on the latter); the \provAbortedDone{} episodes of the
+  aborted start are excluded from all analyses. Other hardware, kernels or servers may behave differently.
+  \item \textbf{No batch-invariant kernels.} The server was not run in a batch-invariant mode, so the study cannot
+  separate load effects that a batch-invariant implementation would remove from those that would remain.
+  \item \textbf{One load level, no latency levels.} S has two levels, with a fixed number of background clients. There
+  is no dose--response over load intensity and no factor for latency or timing. The realised S1 load depends on wall-clock
+  timing, so loaded episodes cannot be replayed bit for bit; the nominal background sequence is seeded and the realised
+  load was logged and met the preregistered acceptance criteria.
+  \item \textbf{Fixed panel of 24 tasks.} Inference is for the fixed panel only, not for a population of tasks; the task
+  bootstrap is an approximate sensitivity analysis. \panelNAlwaysSuccess{} tasks always and \panelNNeverSuccess{} tasks
+  never succeeded, so only \panelNInformative{} tasks could carry disagreement.
+  \item \textbf{\metaR{} repetitions per cell.} The number of repetitions gives modest power, as stated in the
+  preregistration. It is also the reason why the bound on $\theta$ depends on how a handful of outcome changes are
+  distributed over disjoint pairs (Section~\ref{sec:res-theta}).
+  \item \textbf{Fragile primary bound.} The precise bound on $\theta$ rests on one task, the reported S-discordance bound
+  and the sensitivity method B are wider than $\delta$, and the same flips arranged differently would have produced an
+  inconclusive result. The interval-method simulation did not model an effect concentrated in a single task.
+  \item \textbf{Compound perturbation.} E1 combines transient tool errors and list reordering. The study does not
+  identify their separate contributions, and the E effect is relative to a baseline that is deterministic by design.
+  \item \textbf{No second model, no external benchmark, no counterfactual replay.} The study uses its own small task
+  environment; it was not replicated with a second model or on an external agent benchmark. It also does not replay a
+  run from its first divergence with and without load, so it cannot locate where along a trajectory load acts or
+  attribute a failure to a specific divergent token.
+  \item \textbf{Measurement details.} Log-probability gaps and drifts use the pre-grammar top-$k$ distribution, and the
+  drift is a lower bound. Run pairs within a task and cell are not independent, and the exploratory upper bounds assume
+  independence and are therefore optimistic.
+\end{itemize}
+
+\subsection{Future work}\label{sec:future}
+
+Two follow-up phases were planned as optional and were not run. The first is a diagnostic block in a separate seed
+domain with fixed seeds, designed to locate the first divergence under load by replaying the same (task, repetition)
+many times with and without load and comparing the trajectories step by step; the tasks identified in the exploratory
+analysis would be natural candidates. The second is adaptive repetition: allocating additional repetitions to the
+tasks and cells whose disagreement estimates are most uncertain, in the spirit of the pilot-plus-Neyman allocation of \citet{shen2026speculative},
+and measuring how much of the repetition budget this would save for a given precision. Beyond these, the most
+informative extensions are a batch-invariant serving mode as an additional level of S, several load intensities, a
+second model and an external benchmark, and separate factors for the error and ordering components of E1.

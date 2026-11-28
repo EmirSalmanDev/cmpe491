@@ -19,8 +19,8 @@ Her giriş 3 satır: **Ölçtü** / **Sabit tuttu** / **Bu projeden farkı**.
 ### Durum sayımı
 | Durum | Sayı | Kaynaklar |
 |---|---|---|
-| read (full text) | 7 | Patodiya; Yagubyan; Wiedmann vd.; Shen vd.; Thinking Machines (He); Atil vd.; Mustahsan vd. |
-| abstract only | 6 | MASEval (Emde vd.); Cheng vd.; Abichandani vd.; Miller; τ-bench (Yao vd.); Kapoor vd. |
+| read (full text) | 8 | Patodiya; Yagubyan; Wiedmann vd.; Shen vd.; Thinking Machines (He); Atil vd.; Mustahsan vd.; Rabanser vd. (ilk yarı) |
+| abstract only | 8 | MASEval (Emde vd.); Cheng vd.; Abichandani vd.; Miller; τ-bench (Yao vd.); Kapoor vd.; Iannillo vd.; Bjarnason vd. (Faz 9'da abs sayfası açıldı) |
 | erişilemedi | 1 | Durai vd. |
 
 ### Konumlandırma kuralları (son_revizyon'dan)
@@ -28,6 +28,14 @@ Her giriş 3 satır: **Ölçtü** / **Sabit tuttu** / **Bu projeden farkı**.
   (Yagubyan, Abichandani, Rabanser vd.) ve sistem düzeyi etkileşimler (Wiedmann vd., MASEval) çalışılmış durumda.
 - Patodiya'nın %37,4 / %82,5 oranları **cache-hit ile recompute yolu arasındaki ayrışmadır**, tekrar kararsızlığı değildir.
 - Shen vd. (HBN) **pilot + Neyman tahsisinin doğrudan öncülüdür**; C2/P1 yöntem yeniliği sayılamaz.
+
+### Yeniden doğrulama (Faz 9, 2026-11-28) — `paper/refs.bib` oluşturuldu
+- Patodiya, Yagubyan, Wiedmann, MASEval, Shen, Atil, Mustahsan, Miller, τ-bench, Kapoor, Abichandani: künye birincil sayfayla **uyumlu**, değişiklik yok.
+- **Cheng vd. — UYUŞMAZLIK:** v2 (2026-11-18) başlığı değiştirdi: "Cost-Efficient LLM Evaluation: A Framework for Narrow Confidence Intervals Under Fixed Budgets". refs.bib anahtarı `cheng2026costefficient` (v2 başlığı, v1 başlığı note alanında). v2 özetinde %87,0 MSE rakamı yok → makalede kullanılmaz.
+- **He/TML — güncelleme:** sayfanın önerdiği künye kullanıldı (`journal = Thinking Machines Lab: Connectionism`, DOI 10.64434/tml.20250910).
+- **Bjarnason vd. (T6):** abs sayfası açıldı → durum `abstract only` (önceden not accessed); refs.bib'e eklendi (`bjarnason2026randomness`), ICLR venue doğrulanmadı.
+- Rabanser vd. (T1, `rabanser2026reliability`, ICML 2026 arXiv yorumundan) ve Iannillo vd. (T4, `iannillo2026mcpfaults`) refs.bib'e eklendi; künye doğrulandı.
+- Durai vd.: hâlâ erişilemedi, refs.bib'de yok.
 
 ---
 
@@ -381,7 +389,7 @@ kanıtı değildir; "first in the literature" yazılmaz.
 | T3 | Patodiya (2026), A1 | llama.cpp servis yolu kaynaklı çok turlu ajan ayrışması; yük **ölçülmedi** (batch 1). | **Düşük** — S'ye en yakın öncül, ama boşluğu açıkça bırakıyor. v3 sonrası bir takip çalışması (eşzamanlı yük) gelirse yüksek tehdit; aylık izlenmeli. | read (full text) |
 | T4 | Iannillo, Owotogbe, Natella, Avallone, Kudryavtseva, Kumara (2026), *Tool-Calling LLM Agents Under Realistic MCP Faults: Scale Does Not Purchase Fault Tolerance*, arXiv:2610.32555, NeurIPS 2026 poster — https://arxiv.org/abs/2610.32555 | Araç hatası enjeksiyonu (kalıcı/geçici/aralıklı) ile faktöriyel deney (backbone 20B/120B × 3 ajan yığını × 3 hata koşulu). Özette servis yükü ve tekrar-tutarlılığı belirtilmiyor. | **Düşük–orta** — E tarafı öncülü; S×E değil. | abstract only |
 | T5 | Wang, Yue, Li, Zhou, Wang, Huang (2026), *Benchmarking LLM Serving Systems for Agentic AI Workloads with XPerf*, arXiv:2608.20370 — https://arxiv.org/abs/2608.20370 | Ajan iş yükleriyle servis sistemlerinin yük testi; run-to-run iş yükü farkını **azaltılacak gürültü** olarak ele alıyor (replay). Ajan sonucu/tutarlılığı ölçümü özette yok. | **Düşük** — S'nin performans tarafı; davranış/sonuç değil. | abstract only |
-| T6 | Bjarnason, Silva, Monperrus (2026), *On Randomness in Agentic Evals*, arXiv:2602.07150, ICLR 2026 — https://arxiv.org/abs/2602.07150 | SWE-bench Verified'da 60k yörünge; T=0'da bile koşular arası varyans, erken token ayrışması. Servis/ortam manipülasyonu belirtilmiyor. | **Düşük** — motivasyon öncülü. | **yalnız arama sonucu parçacıkları; abs sayfası açılmadı → "not accessed"**; atıf öncesi doğrulanmalı |
+| T6 | Bjarnason, Silva, Monperrus (2026), *On Randomness in Agentic Evals*, arXiv:2602.07150, ICLR 2026 — https://arxiv.org/abs/2602.07150 | SWE-bench Verified'da 60k yörünge; T=0'da bile koşular arası varyans, erken token ayrışması. Servis/ortam manipülasyonu belirtilmiyor. | **Düşük** — motivasyon öncülü. | abstract only (2026-11-28 abs sayfası doğrulandı; ICLR venue doğrulanmadı) |
 | T7 | llama.cpp bakımcı açıklaması (son_revizyon [8]: PR #16016) ve server test dosyasındaki FIXME | Slot sayısı / paralel istek sayısı değişince sabit seed'de çıktının değişebildiği (unified KV cache). | Tehdit değil, **H1 için mekanizma kaynağı**. Sabit commit `dd099a6…` üzerinden Faz 1/2'de birincil kaynaktan okunmalı. | not accessed (yalnız arama özeti) |
 
 **Katkı iddiasına net etki:**

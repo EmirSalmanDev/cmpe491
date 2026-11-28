@@ -95,12 +95,26 @@ def main() -> None:
         for c in CELLS
     )
     con_rows = "\n".join(
-        f"| {NAMES[c]} | {f(n[f'contrast.{c}.point'])} | [{f(n[f'contrast.{c}.ci_low'])}, {f(n[f'contrast.{c}.ci_high'])}] | "
+        f"| {NAMES[c]} | {f(n[f'contrast.{c}.point'])} | {f(n.get(f'contrast.{c}.point_allpairs'))} | "
+        f"[{f(n[f'contrast.{c}.ci_low'])}, {f(n[f'contrast.{c}.ci_high'])}] | "
         f"{interval_source(n, c)} | {shown_class(n, c)} | "
         f"{'—' if c == 'theta' else ('ret' if n.get(f'contrast.{c}.holm_reject') else 'ret yok')} |"
         for c in NAMES
     )
     th = n["theta.class"]
+    h1_zero = (
+        " Sıfır olay gözlendi; bu, etki yokluğunun kanıtı değildir (üst sınır verildi)."
+        if n.get("contrast.S_D0E0.zero_event")
+        else ""
+    )
+    d_cls = n["contrast.D_S0E0.class"]
+    if d_cls == "informative effect":
+        h2_verdict = "D'nin etkisi bilgilendirici; kaynakların sıralaması için ön kayıtlı bir test yoktur (betimsel)."
+    else:
+        h2_verdict = (
+            f"bu panelde **desteklenmedi** — D | S0,E0 {d_cls}. D ile E arasında ön kayıtlı bir karşılaştırma yoktur; "
+            'E\'nin noktasal olarak büyük olması yalnız betimseldir, çıkarımsal bir "E > D" iddiası kurulmaz.'
+        )
     lvl = int(round(100 * n["meta.level"]))
     theta_claim = RESTRICTED if n.get("claims.S_restricted") else CLAIM[th]
     sd = ex.get("D0", {})
@@ -150,7 +164,41 @@ def main() -> None:
             )
         return f"{dkey}: CRN eşli {nn} S1/S0 koşu çiftinin {k}'sinde metin değişti (tek yönlü %95 üst sınır {f(u)})."
 
-    explo_lines = [_explo_line("D0"), _explo_line("D1")]
+    def _by_e(dkey: str) -> str:
+        dd = ex.get(dkey) or {}
+        be = dd.get("by_E") or {}
+        if not be:
+            return ""
+        parts = [
+            f"{e}: metin {v['n_text_changed']}/{v['n_pairs']}, eylem {v['n_action_changed']}, sonuç {v['n_outcome_changed']}"
+            for e, v in be.items()
+        ]
+        tasks = sorted({c["task_id"] for c in dd.get("changed_pairs", [])})
+        return (
+            f"{dkey} E kırılımı — "
+            + "; ".join(parts)
+            + f". Değişen çiftler {dd.get('n_tasks_with_change')} göreve dağılıyor ({', '.join(tasks) or '—'}); "
+            f"sonuç yönü S0 başarılı → S1 başarısız {dd.get('n_outcome_S0_success_S1_fail')}, "
+            f"S0 başarısız → S1 başarılı {dd.get('n_outcome_S0_fail_S1_success')}."
+        )
+
+    explo_lines = [_explo_line("D0"), _by_e("D0"), _explo_line("D1"), _by_e("D1")]
+    d0n = (ex.get("D0") or {}).get("n_pairs")
+    d0o = (d0n or 0) - ((ex.get("D0") or {}).get("identical_outcomes") or 0)
+    explo_lines = [x for x in explo_lines if x]
+    explo_lines.append(
+        "Çiftler görev içinde kümelenmiştir (aynı görevin tekrarları); yukarıdaki üst sınırlar bağımsızlık varsayar ve bu "
+        "nedenle iyimserdir."
+        + (
+            f" Yük etkisizdir denemez: D0'da yük {d0o}/{d0n} CRN çiftinde doğrulanmış sonucu değiştirdi (randomize S "
+            "müdahalesinin toplam etkisi; ilk farklı adımın sonucu belirlediği iddia edilmez)."
+            if d0o
+            else ""
+        )
+        if (ex.get("D0") or {}).get("by_E")
+        else ""
+    )
+    explo_lines = [x for x in explo_lines if x]
     if lpd:
         explo_lines.append(
             f"D0 odak çağrılarında (aynı istem) logprob kayması {lpd.get('n_nonzero')}/{lpd.get('n_calls')} çağrıda sıfırdan farklı "
@@ -188,14 +236,19 @@ Ayrık-çift nokta tahmini {f(n["theta.point"])}, tüm-çift tahmini {f(n.get("t
 (sınır ±{f(n.get("theta.s_discordance.bound"))}); düşen/kullanılamayan çift {n.get("contrast.theta.pairs_dropped")}/{n.get("contrast.theta.pairs_unusable")}.{theta_conc}
 
 ## 4. Kontrast ailesi (RQ1)
-| kontrast | nokta | %{lvl} aralık | aralık kaynağı | sınıf | Holm (α=0.05) |
-|---|---|---|---|---|---|
+| kontrast | nokta (ayrık-çift) | tüm-çift | %{lvl} aralık | aralık kaynağı | sınıf | Holm (α=0.05) |
+|---|---|---|---|---|---|---|
 {con_rows}
 
 Şekil: `{a.results}/figs/fig_contrasts.pdf`. Holm ile reddedilen ikincil kontrast sayısı: {n["holm.n_rejected"]}.
-- **H1** (D0'da S1 > 0 ayrışma): S | D0,E0 sınıfı **{n["contrast.S_D0E0.class"]}**; S-uyuşmazlık k/N = {n.get("contrast.S_D0E0.s_discordance.k")}/{n.get("contrast.S_D0E0.s_discordance.N")}.
+Nokta tahmini, aralığın merkezlendiği ön kayıtlı ayrık-çift tahminidir (prereg §6.2/1); tüm-çift sütunu §2'deki hücre V
+farklarıyla eşleşen betimsel U-istatistiğidir, bu yüzden ikisi farklı olabilir.
+- **H1** (D0'da S1 > 0 ayrışma): S | D0,E0 sınıfı **{n["contrast.S_D0E0.class"]}**; S-uyuşmazlık k/N = {n.get("contrast.S_D0E0.s_discordance.k")}/{n.get("contrast.S_D0E0.s_discordance.N")}.{h1_zero}
 - **H2** (D en büyük tek kaynak): D | S0,E0 = {f(n["contrast.D_S0E0.point"])} ({n["contrast.D_S0E0.class"]}); S | D0,E0 = {f(n["contrast.S_D0E0.point"])}; E | D0,S0 = {f(n["contrast.E_D0S0.point"])} ({n["contrast.E_D0S0.class"]}).
-- **H3** (E1 tutarsızlığı değiştirir): E | D0,S0 sınıfı **{n["contrast.E_D0S0.class"]}**.
+  Hüküm: {h2_verdict}
+- **H3** (E1 tutarsızlığı değiştirir): E | D0,S0 sınıfı **{n["contrast.E_D0S0.class"]}**. E1 tek bir **bileşik perturbasyondur** (hata + sıra
+  etkileri birlikte; bileşenlere ayrılmaz, prereg §3). V(D0,S0,E0) = 0 tasarım gereğidir (prereg §6.0); bu nedenle E | D0,S0, tekrarlar
+  arasında değişen ortam seed'lerinin deterministik tabana eklediği ayrışmayı ölçer ve yalnız bu sistem/panel için geçerlidir.
 
 ## 5. Duyarlılık (doğrulayıcı değil)
 θ için: {sens}. (Görev bootstrap'ı yalnız yaklaşık duyarlılık analizidir.)
@@ -205,7 +258,10 @@ Ayrık-çift nokta tahmini {f(n["theta.point"])}, tüm-çift tahmini {f(n.get("t
 |---|---|---|---|---|---|---|---|---|
 {div_rows}
 
-Not: {n["divergence.note"]}. İlk ayrışmanın başarısızlığa *neden olduğu* iddia edilmez. Şekil: `{a.results}/figs/fig_firstdiv.pdf`.
+Not: bir görev × hücre içindeki çiftler koşuları paylaşır (r koşudan r(r−1)/2 çift); bağımsız gözlem değildir.
+Logprob farkı sütunu yalnız iki koşu ilk farklı tokende **aynı istemi** gördüğünde "örneklemede yakın eşitlik" anlamı taşır; E1
+hücrelerinde ayrışma çoğunlukla farklı ortam gözlemlerinden (hata/sıra) kaynaklanır ve iki koşu farklı istem görür, bu yüzden oradaki
+büyük farklar yakın eşitlik ölçüsü değildir. İlk ayrışmanın başarısızlığa *neden olduğu* iddia edilmez. Şekil: `{a.results}/figs/fig_firstdiv.pdf`.
 Nitel örnekler (`{a.results}/examples/`): {", ".join(examples) if examples else "—"}.
 
 ## 7. Keşifsel (ön kayıtsız) — yük tek başına bir koşuyu değiştiriyor mu?

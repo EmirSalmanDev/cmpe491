@@ -1,5 +1,54 @@
 {
  "D0": {
+  "by_E": {
+   "E0": {
+    "n_action_changed": 0,
+    "n_outcome_changed": 0,
+    "n_pairs": 144,
+    "n_text_changed": 0
+   },
+   "E1": {
+    "n_action_changed": 3,
+    "n_outcome_changed": 3,
+    "n_pairs": 144,
+    "n_text_changed": 4
+   }
+  },
+  "changed_pairs": [
+   {
+    "E": 1,
+    "action_changed": true,
+    "rep": 2,
+    "success_S0": true,
+    "success_S1": false,
+    "task_id": "c03"
+   },
+   {
+    "E": 1,
+    "action_changed": true,
+    "rep": 3,
+    "success_S0": true,
+    "success_S1": false,
+    "task_id": "c03"
+   },
+   {
+    "E": 1,
+    "action_changed": true,
+    "rep": 4,
+    "success_S0": true,
+    "success_S1": false,
+    "task_id": "c03"
+   },
+   {
+    "E": 1,
+    "action_changed": false,
+    "rep": 1,
+    "success_S0": true,
+    "success_S1": true,
+    "task_id": "c06"
+   }
+  ],
+  "cluster_note": "pairs are clustered within tasks (r reps share a task); the upper bound treats them as independent and is therefore optimistic",
   "identical_actions": 285,
   "identical_outcomes": 285,
   "identical_texts": 284,
@@ -10,15 +59,118 @@
    "n_nonzero": 2035,
    "note": "top-k logprobs are the pre-grammar distribution; compares chosen tokens and same-token candidates only, so it is a lower bound on the numeric drift"
   },
+  "n_outcome_S0_fail_S1_success": 0,
+  "n_outcome_S0_success_S1_fail": 3,
   "n_pairs": 288,
+  "n_tasks_with_change": 2,
   "n_text_changed": 4,
   "upper95_text_changed": 0.031499519052728284
  },
  "D1": {
+  "by_E": {
+   "E0": {
+    "n_action_changed": 4,
+    "n_outcome_changed": 0,
+    "n_pairs": 144,
+    "n_text_changed": 6
+   },
+   "E1": {
+    "n_action_changed": 3,
+    "n_outcome_changed": 3,
+    "n_pairs": 144,
+    "n_text_changed": 4
+   }
+  },
+  "changed_pairs": [
+   {
+    "E": 1,
+    "action_changed": true,
+    "rep": 2,
+    "success_S0": false,
+    "success_S1": true,
+    "task_id": "c03"
+   },
+   {
+    "E": 1,
+    "action_changed": true,
+    "rep": 3,
+    "success_S0": true,
+    "success_S1": false,
+    "task_id": "c03"
+   },
+   {
+    "E": 1,
+    "action_changed": true,
+    "rep": 4,
+    "success_S0": false,
+    "success_S1": true,
+    "task_id": "c03"
+   },
+   {
+    "E": 0,
+    "action_changed": true,
+    "rep": 3,
+    "success_S0": false,
+    "success_S1": false,
+    "task_id": "c05"
+   },
+   {
+    "E": 0,
+    "action_changed": true,
+    "rep": 5,
+    "success_S0": false,
+    "success_S1": false,
+    "task_id": "c05"
+   },
+   {
+    "E": 0,
+    "action_changed": false,
+    "rep": 0,
+    "success_S0": true,
+    "success_S1": true,
+    "task_id": "c06"
+   },
+   {
+    "E": 1,
+    "action_changed": false,
+    "rep": 0,
+    "success_S0": true,
+    "success_S1": true,
+    "task_id": "f01"
+   },
+   {
+    "E": 0,
+    "action_changed": true,
+    "rep": 2,
+    "success_S0": false,
+    "success_S1": false,
+    "task_id": "f05"
+   },
+   {
+    "E": 0,
+    "action_changed": true,
+    "rep": 0,
+    "success_S0": false,
+    "success_S1": false,
+    "task_id": "i03"
+   },
+   {
+    "E": 0,
+    "action_changed": false,
+    "rep": 0,
+    "success_S0": true,
+    "success_S1": true,
+    "task_id": "i06"
+   }
+  ],
+  "cluster_note": "pairs are clustered within tasks (r reps share a task); the upper bound treats them as independent and is therefore optimistic",
   "identical_actions": 281,
   "identical_outcomes": 285,
   "identical_texts": 278,
+  "n_outcome_S0_fail_S1_success": 2,
+  "n_outcome_S0_success_S1_fail": 1,
   "n_pairs": 288,
+  "n_tasks_with_change": 7,
   "n_text_changed": 10,
   "upper95_text_changed": 0.058184801769389755
  },

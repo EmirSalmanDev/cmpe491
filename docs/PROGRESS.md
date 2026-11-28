@@ -1,9 +1,9 @@
 # PROGRESS.md — Canlı durum (Claude günceller; yeni oturum buradan devam eder)
 
-**Şu anki faz:** Faz 6 + Faz 7 DONE (devredilen makine, MacBook Pro M5; etiketler data-main-v1, results-v1)
-**Sıradaki:** Faz 9 (makale) — proje sahibi. Önce `phase/6-main-mbp-m5` dalını/bundle'ı `main`'e birleştir. Makale için açık inceleme maddeleri: `docs/reviews/phase7_main_review.md` (M3, m1–m7; θ tek göreve (c03) dayanır).
+**Şu anki faz:** Faz 9 IN PROGRESS (dal `phase/9-paper`); Faz 8 atlandı (kullanıcı kararı, 2026-11-28)
+**Sıradaki:** 🧑 Faz 9 insan kapısı — kullanıcı + danışman `paper/build/main.pdf`'i okur; lisans seçilir; ardından tag `v1.0` + GitHub release.
 **Açık engeller:** yok
-**Kullanıcıdan beklenen:** takım arkadaşına repo + `BASLA.md`'yi iletmek; dönen bundle/branch'i `main`'e birleştirmek. (İsteğe bağlı) Durai vd. 2026 PDF'i.
+**Kullanıcıdan beklenen:** makaleyi okumak; lisans seçmek; Method'daki iki cümleyi teyit etmek (danışman onayı; "author reviewed and edited all text"). (İsteğe bağlı) Durai vd. 2026 PDF'i, okul LaTeX şablonu.
 
 ## Faz durumu
 | Faz | Durum | Etiket | Not |
@@ -16,10 +16,19 @@
 | 5 Dondurma 🧑 | DONE (danışman onayı 2026-11-17) | protocol-v3, analysis-v1 | |
 | 6 Ana deney ⏳ | DONE (2026-11-26, tag data-main-v1) | data-main-v1 | MacBook Pro M5, 1152/1152, INTEGRITY OK |
 | 7 Analiz | DONE (2026-11-26, tag results-v1) | results-v1 | θ precise bound; reviewer OK |
-| 8 Tanı + C2 (ops.) | TODO | — | |
-| 9 Makale + v1.0 | TODO | v1.0 | |
+| 8 Tanı + C2 (ops.) | SKIPPED | — | kullanıcı yeni koşu yapamıyor (2026-11-28) |
+| 9 Makale + v1.0 | IN PROGRESS | v1.0 | |
 
 ## Aktif faz ayrıntısı
+## Phase 9 — IN PROGRESS (started 2026-11-28)
+- [x] Rapor katmanı açık maddeleri (phase7 review M3, m1, m2, m3, m5, m6): `s_identity` E/görev kırılımı + kümelenme notu, örnek 5 (c03 yük altında sonuç değişimi), RESULTS_SUMMARY H2 hükmü, bileşik perturbasyon, tüm-çift sütunu, logprob notu, sıfır-olay cümlesi.
+- [x] `agentvar/reports/paper_macros.py` → `results/paper/{macros_extra.tex,numbers_extra.json,table_contrasts.tex}` (p<0.0001, aralık kaynağı; m6). m4: makale dondurulmuş θ_distance notunu alıntılamaz.
+- [x] `scripts/unpack_block.py` (gz → jsonl, MANIFEST sha doğrulama), `scripts/check_numbers.py` + `number_whitelist.yaml`, Makefile `unpack/paper-macros/check-numbers/paper/reproduce` (m7); `check` artık check-numbers içerir. Derleyici: tectonic (brew).
+- [x] `paper/` (main.tex + 8 bölüm, 22 sayfa), `refs.bib` 22 kayıt (lit-scout, 2026-11-28 yeniden doğrulandı; Durai yok)
+- [x] README (EN), CITATION.cff, `docs/JURY_BRIEF.md` (`agentvar/reports/jury_brief.py` ile üretilir)
+- [x] `make check` → 805 passed + check-numbers OK; `make reproduce` → "reproduce: OK (results identical to committed; paper built)" (~6 sn, deney koşmaz)
+- [x] Son denetim `docs/reviews/phase9_final_review.md`: temiz klonda reproduce OK, **VERDICT: OK**; M1–M2, m1–m10 düzeltildi
+- [ ] 🧑 Kullanıcı + danışman okuması → sonra tag `v1.0` + GitHub release
 ## Phase 5 — GATE 🧑 (2026-11-17; tags protocol-v3, analysis-v1)
 - [x] `agentvar/analysis/confirmatory/`: load, metrics, contrasts, intervals, classify, divergence, load_evidence, report_tables, run (`make analysis DATA=... OUT=...`); sentetik bilinen-sonuç testleri + pilot uçtan uca (`results/pilot_analysis/`).
 - [x] `docs/PREREGISTRATION.md` (EN), PROTOCOL `[PILOT]` alanları dolduruldu (r=6, A, δ=0.10), `configs/main.yaml` (+ beklenen flags hash).

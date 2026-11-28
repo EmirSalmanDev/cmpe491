@@ -1,0 +1,16 @@
+\begin{abstract}
+Rerunning a language-model agent on the same task can change its actions and its verified outcome.
+We study three sources of this rerun variability in a preregistered $2\times2\times2$ factorial experiment with a
+tool-using agent driven by a small quantized model (Qwen3-4B-Instruct-2507, Q8\_0) served locally by llama.cpp on
+Apple Silicon: decoding (greedy vs.\ sampling), server load (focal episode alone vs.\ with concurrent background
+requests) and environment (clean vs.\ a bounded compound perturbation of transient tool errors and list reordering).
+Over \nEpisodeRows{} episodes on a fixed panel of 24 tasks, the outcome is $V$, the probability that two runs disagree on
+verified success. The primary estimand, the load~$\times$~environment interaction under greedy decoding, was
+$\theta=\thetaPoint{}$ (95\% interval $[\thetaCiLow{}, \thetaCiHigh{}]$): a precise bound within
+$\pm\metaDelta{}$ for the tested system only. This bound is fragile, because it rests on load-induced outcome changes in
+a single task and a conservative bound reported alongside it is wider than the threshold. The environment perturbation
+increased disagreement under greedy decoding (\contrastEDZeroSZeroPoint{}, $[\contrastEDZeroSZeroCiLow{},
+\contrastEDZeroSZeroCiHigh{}]$). Load produced no outcome disagreement in the clean environment, and the sampling
+effect was inconclusive. An exploratory paired analysis shows that load nonetheless changed a few greedy runs, all in
+the perturbed environment.
+\end{abstract}

@@ -1,0 +1,45 @@
+# Numeric literals allowed in paper/sections/*.tex (CLAUDE.md rule 1). Results must come from macros.
+# Only fixed protocol/design constants and identifiers belong here, never measured results.
+# Matching is on the literal token as written (after stripping macros, comments, \ref/\cite/\label args, labels).
+design_constants:
+  - "2"        # factor levels, 2x2x2
+  - "3"        # three factors / three domains / three background clients
+  - "8"        # cells; tasks per domain
+  - "24"       # main tasks
+  - "4"        # pilot tasks; parallel slots
+  - "6"        # r (also in \metaR)
+  - "10"       # max oracle attempts / hard task steps
+  - "12"       # tool-attempt budget
+  - "30"       # LLM-call budget
+  - "0.7"      # background temperature
+  - "0.95"     # confidence level
+  - "95"       # 95% intervals
+  - "0.10"     # delta (also \metaDelta)
+  - "0.05"     # Holm alpha
+  - "5"        # five secondary contrasts
+  - "1"        # generic one / D1 etc.
+  - "0"        # D0 etc.
+  - "2000"     # bootstrap replicates (also \metaNBoot)
+  - "100"      # telemetry interval ms
+  - "16"       # 16 GB RAM
+  - "900"      # background schedule horizon s
+  - "8192"     # context tokens per server slot (fixed server flag)
+  - "240"      # size of the fixed background prompt pool
+  - "1.0"      # focal-episode lead time after background start, s
+  - "80"       # load acceptance: loaded share >= 80%
+  - "0.25"     # load acceptance: |E1-E0| mean-active-slot difference <= 0.25
+  - "0.93"     # preregistered minimum simulated coverage for interval-method choice
+model_and_software_identifiers:
+  - "4"        # Qwen3-4B
+  - "3"        # Qwen3
+  - "2507"     # Qwen3-4B-Instruct-2507
+  - "8_0"
+  - "12413"    # llama.cpp build
+  - "256"      # SHA-256
+  - "5"        # Apple M5
+  - "17"       # Mac17,2
+  - "2"
+  - "3.12"     # Python version
+regex_ignored:
+  # years 1900-2099 and section/eq numbers inside refs are stripped before matching
+  - "^(19|20)\\d\\d$"

@@ -76,6 +76,29 @@ def main() -> None:
         f = out / "example4_load_only_D0E1.md"
         f.write_text(md, encoding="utf-8")
         written.append(f.name)
+    # 5 (exploratory, review M3): first CRN pair under D0·E1 whose verified outcome differs between S1 and S0.
+    key5 = next(
+        (
+            k
+            for k in sorted(eps)
+            if k[1] == "D0S1E1"
+            and (k[0], "D0S0E1", k[2]) in eps
+            and bool(eps[k]["success"]) != bool(eps[(k[0], "D0S0E1", k[2])]["success"])
+        ),
+        None,
+    )
+    if key5:
+        e1, e0 = eps[key5], eps[(key5[0], "D0S0E1", key5[2])]
+        md = (
+            f"{head}# Örnek 5 (keşifsel): Yük altında sonucu değişen CRN çifti — D0·S1·E1 ile D0·S0·E1\n\n"
+            f"Görev `{key5[0]}`, tekrar {key5[2]}; S0 başarı: **{bool(e0['success'])}**, S1 başarı: "
+            f"**{bool(e1['success'])}**. Randomize yük müdahalesinin bu çiftteki toplam etkisidir; ilk farklı adımın "
+            "sonucu *belirlediği* iddia edilmez.\n\n## S1 (yük)\n\n"
+            f"{render_episode(e1, steps[e1['run_id']])}\n## S0 (yük yok)\n\n{render_episode(e0, steps[e0['run_id']])}"
+        )
+        f = out / "example5_load_outcome_change_D0E1.md"
+        f.write_text(md, encoding="utf-8")
+        written.append(f.name)
     print("examples ->", out, written)
 
 

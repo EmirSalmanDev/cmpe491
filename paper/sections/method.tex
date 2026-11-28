@@ -1,0 +1,329 @@
+% Method section. Every result number is a macro (generated/macros.tex, generated/macros_extra.tex).
+% Literals that remain are fixed design constants whitelisted in scripts/number_whitelist.yaml.
+\section{Method}\label{sec:method}
+
+The design, the analysis code and the decision rules described in this section were frozen at the repository tag
+\texttt{protocol-v3} (analysis code at \texttt{analysis-v1}) before any main-domain data were collected
+(Section~\ref{sec:prereg}). Section~\ref{sec:deviations} lists every departure from that preregistration.
+
+\subsection{Environment and tasks}\label{sec:env}
+
+\paragraph{Environment.}
+{\sloppy The agent acts in a simulated office system implemented as a pure state machine. The state is a plain JSON
+document with three parts: a file tree (paths mapped to text contents), an inventory (orders with a status,
+line items, integer-cent totals and a refund history, plus stock per SKU) and a calendar (dated events with start
+and end times). Every tool is a pure function $\mathit{tool}(\mathit{state}, \mathit{args}) \mapsto
+(\mathit{state}', \mathit{response})$: the input state is never mutated, and an error is returned as a structured
+response (for example \texttt{not\_found}, \texttt{invalid\_transition}, \texttt{insufficient\_stock},
+\texttt{no\_slot}) that leaves the state unchanged. The agent sees the same fixed tool set in every task:
+five file tools (\texttt{list\_dir}, \texttt{read\_file}, \texttt{write\_file}, \texttt{move\_file},
+\texttt{delete\_file}), five inventory tools (\texttt{list\_orders}, \texttt{get\_order}, \texttt{get\_stock},
+\texttt{update\_order}, \texttt{refund}) and four calendar tools (\texttt{list\_events}, \texttt{create\_event},
+\texttt{find\_free\_slot}, \texttt{delete\_event}). Order status follows a fixed transition graph
+(pending to shipped to delivered, or pending to cancelled); shipping requires sufficient stock and decrements it.
+Money is represented in integer cents. Time inside the environment is a virtual clock that advances by one tick
+per tool attempt; no wall-clock time, network access or unseeded randomness reaches the environment or the agent.
+List-returning tools return items in a canonical order (ascending identity key) in the clean environment.\par}
+
+\paragraph{Tasks.}
+The main panel consists of 24 tasks, 8 per domain (files, inventory, calendar), with 8 easy, 8 medium and 8 hard
+tasks in total; three hard tasks combine two domains and are counted under their primary domain.
+Easy tasks need a short lookup followed by one mutation; medium tasks add filtering, aggregation or a single branch;
+hard tasks require branching over several entities, iteration or recovery from deliberate domain errors.
+Appendix~\ref{app:tasks} lists all tasks. No instruction depends on the order in which a list is returned, so the
+list permutation of the perturbed environment (Section~\ref{sec:factors}) does not change the meaning of a task.
+Four further pilot tasks with structures that do not occur in the main panel were used only in the pilot domain.
+
+\paragraph{Verification.}
+Success is decided only by a code-based verifier per task that inspects the final state, checking both the
+required changes and forbidden side effects. No language model is used as a judge. Each task ships with an
+oracle, a model-free action policy, and with broken solutions covering at least an incomplete solution, a
+duplicated operation and a harmful side effect. Unit tests require that the oracle passes and that every broken
+solution fails. The oracle solves its task with at most 10 non-transient tool attempts under every permitted list
+ordering (enumerated exhaustively where small, otherwise a large random sample plus edge cases) and every placement
+of the injected faults, so that each task remains solvable within the agent's attempt budget in the perturbed
+environment. After a pilot-domain difficulty check, ten tasks that were at the floor or ceiling were adjusted by
+changing only their instruction or initial state; verifiers were never relaxed. The resulting task set was frozen
+before the main data (tag \texttt{tasks-v2}).
+
+\subsection{Agent loop}\label{sec:agent}
+
+The agent loop is written directly against the server API without an agent framework. Each LLM call produces
+exactly one JSON action, \texttt{\{"tool": <name>, "args": \{...\}\}}, or the terminating action
+\texttt{finish}. Generation is constrained in every cell by the same JSON schema (the \texttt{tool} field is an
+enumeration of the tool names plus \texttt{finish}, \texttt{args} is an object); the server compiles this schema to a
+grammar, and its hash is logged. The fixed system prompt lists the tool definitions in a fixed order as canonical
+JSON and tells the agent that a \texttt{transient} error had no effect and may be retried. The prompt is rendered with
+the model's own chat template through the server's template endpoint, and the SHA-256 of every rendered prompt is
+logged. In the history, assistant turns are the canonical JSON (sorted keys, fixed separators) of the parsed action,
+not the raw model text, and each observation is the canonical JSON of the tool response; formatting differences in
+one completion therefore do not propagate into later prompts. The raw completion is kept in the log.
+
+Budgets are fixed: 12 tool attempts per episode (faulted and rejected attempts count), at most 2 re-generations
+per step after a parse failure (the raw text and an \texttt{invalid\_action} observation are appended before
+re-generating), at most 30 LLM calls per episode, and at most 256 output tokens per call. \texttt{finish} is not a
+tool attempt: after the 12th attempt the agent may still emit \texttt{finish}, in which case the final state is
+verified; any other tool call is then not executed and the episode ends as \texttt{fail\_budget}. Each episode ends
+with one of the outcomes \texttt{success}, \texttt{fail\_verifier}, \texttt{fail\_budget}, \texttt{fail\_parse} or
+\texttt{infra\_error}; only \texttt{success} counts as $y = 1$. Every request sets \texttt{cache\_prompt=false}, so no
+prefix of an earlier request is reused (this does not switch off the key--value cache within the current
+generation).
+
+\subsection{Model and serving}\label{sec:serving}
+
+The agent under test is Qwen3-4B-Instruct-2507~\citep{qwen3_4b_instruct_2507,qwen3technicalreport} in its non-thinking variant, quantised
+to Q8\_0 in GGUF format~\citep{bartowski_qwen3_4b_gguf}; the file's SHA-256 is recorded and checked at every server
+start. The model is served by llama.cpp \texttt{llama-server}~\citep{llamacpp}, built from source at the pinned commit
+\texttt{dd099a6} (build 12413) with the Metal backend on Apple Silicon. Thinking mode is disabled.
+
+The server command is identical in all cells, in particular in S0 and S1: \texttt{--parallel 4} with a
+separate (non-unified) key--value cache of 8192 tokens per slot, four CPU threads, all layers offloaded to the GPU,
+flash attention on, explicit batch and micro-batch sizes, continuous batching, no context shift, a fixed server seed,
+and the server-side prompt cache, idle-slot cache and cache reuse all disabled
+(\texttt{--cache-ram 0}, \texttt{--no-cache-idle-slots}, \texttt{--cache-reuse 0}). Environment variables that
+could override flags are cleared by the start script. A SHA-256 hash of the flag list is recorded and compared
+with the protocol value at every start and restart. Requests use an explicit sampler chain (top-$k$, top-$p$, min-$p$,
+temperature, with top-$k$ and min-$p$ disabled and neutral penalties) that is identical in both decoding levels, and
+request the top 5 candidate log-probabilities (\texttt{n\_probs}) for every token in every cell.
+The server is not batch-invariant: in calibration, concurrent requests shifted the log-probabilities of a focal
+request numerically (Section~\ref{sec:calib}), the mechanism described by \citet{he2025defeating}.
+No batch-invariant mode was used.
+
+\subsection{Factors}\label{sec:factors}
+
+Three interventions are crossed in a full $2\times2\times2$ design, giving 8 cells $\cell{D}{S}{E}$.
+
+\paragraph{D, decoding.}
+$\Dz$ is greedy decoding (temperature $0$, top-$p$ $1$). $\Do$ samples with temperature 0.7 and top-$p$ 0.95.
+Each LLM call carries a seed from the decode stream (Section~\ref{sec:seeds}); under $\Do$ the sample is therefore
+reproducible given the seed and the prompt.
+
+\paragraph{S, server load.}
+In $\Sz$ the focal episode is the only workload on the server. In $\So$ a closed-loop background load runs on the
+other three slots: three background clients each keep one request in flight for the whole focal episode, sending the
+next request as soon as the previous one finishes. Requests are drawn from a fixed pool of 240 synthetic prompts of
+varying length, unrelated to the agent tasks, in a sequence seeded per (task, repetition), and are generated at
+temperature 0.7 with \texttt{cache\_prompt=false}. The focal episode starts 1.0 seconds after the background
+clients; after the focal episode no new background request is sent, in-flight requests are drained and the server
+is left idle before the next unit. Exactly one focal episode runs at a time, so focal episodes never load each
+other. The closed-loop design keeps the load intensity independent of episode length and hence of the E level; it
+replaced an open-loop (Poisson) design during calibration, before the freeze, for that reason. Because the realised
+timing of the background requests depends on wall-clock time, $\So$ episodes cannot be replayed bit for bit; the
+nominal request sequence is seeded and the realised load is logged (Section~\ref{sec:load}).
+
+\paragraph{E, environment.}
+$\Ez$ is the clean environment. $\Eo$ is a bounded compound perturbation wrapped around the pure environment.
+(i)~Transient faults: on each eligible tool attempt (a known tool with schema-valid arguments), before any state
+change, a transient error \texttt{\{"error": "transient", "retryable": true\}} is returned with probability 0.10,
+at most 2 times per episode; the state is not changed. (ii)~Ordering: every list-returning tool returns its items
+in an identity-preserving permutation, a fixed seeded order over item identities that stays consistent across list
+calls within the episode. Both components are driven by the same per-episode environment seed. $\Eo$ is analysed
+as a single compound factor; the shares of the fault and ordering components are not separated.
+
+\subsection{Seeds, blocks and common random numbers}\label{sec:seeds}
+
+All randomness is derived from $H(\mathit{domain}, \mathit{stream}, \mathit{task}, \mathit{rep}, \mathit{call})$,
+a SHA-256 hash of the joined identifiers reduced to a fixed-width integer (Python's \texttt{hash()} is never used).
+The domains \texttt{calib}, \texttt{pilot}, \texttt{main}, \texttt{diag} and \texttt{c2} are disjoint, and data from
+one domain is never used for another purpose; all analyses in this paper use the \texttt{\metaSeedDomain} domain
+only. The streams are \texttt{decode} (one seed per LLM call), \texttt{env} (fault draws and list order, per
+episode), \texttt{bg} (background request sequence, per episode), \texttt{order} (unit order within a block) and
+\texttt{sim} (resampling in the analysis).
+
+We use common random numbers across cells: a given (task, repetition) uses the same decode, environment and
+background seeds in all eight cells. Consequently, the $\Sz$ and $\So$ runs of the same (task, repetition, D, E)
+differ only in the presence of the background load. Under $\cell{\Dz}{\Sz}{\Ez}$ every repetition of a task is
+identical by construction, so $\V(\cell{\Dz}{\Sz}{\Ez}) = 0$ by design; variability in the other $\Dz$ cells
+comes only from the environment seeds, which differ across repetitions, and from the load.
+
+The main block has $r = \metaR$ repetitions: \metaNTasks{} tasks $\times$ 8 cells $\times$ \metaR{} repetitions
+$=$ \nUnitsExpected{} episodes. A block is one repetition index; within a block the 24 $\times$ 8 (task, cell)
+units are run in an order shuffled by $H(\texttt{main}, \texttt{order}, r)$, and blocks run in sequence.
+The value of $r$ was fixed before the main data, and no repetitions were added after results were seen.
+
+\subsection{Calibration and pilot}\label{sec:calib}
+
+Before the main experiment, a calibration package (domain \texttt{calib}) and a pilot (domain \texttt{pilot}) were
+run; neither enters any analysis in this paper. Calibration used two example tasks outside the main panel and
+checked, on the idle server: that long fixed-seed repetitions gave identical text and actions, and that repeated
+greedy calls gave identical log-probabilities; that requesting top-$k$ log-probabilities did not change the
+generated text; that a preceding request of different length did not change the next request's output under the
+cache settings above (so slot erasure, which this server build does not support without a slot save path, was not
+needed); and that \texttt{--parallel 1} and \texttt{--parallel 4} gave the same idle output. It also checked that
+the background load was actually realised, using the telemetry and the acceptance rule of Section~\ref{sec:load}.
+Identical repeated outputs show only that no difference was observed under the tested conditions; they are not a
+proof of determinism.
+
+Calibration also showed, as an exploratory observation, that concurrent load changed the focal call's
+log-probabilities numerically on every matched greedy call, while the greedy text of the two example tasks did not
+change. The top-$k$ log-probabilities returned together with the JSON grammar are most likely the pre-grammar
+distribution, and they are labelled as such wherever they are used. A thermal check on the original (fanless)
+machine showed a small drift in generation speed that did not change idle output.
+
+The pilot ran the four pilot tasks in all eight cells and a difficulty check of the main tasks in two cells. It
+verified logging, integrity checks, the load acceptance rule on long and hard main tasks, and episode durations,
+and it supplied task-level success probabilities for a known-probability simulation of the candidate interval
+methods (Section~\ref{sec:prereg}). Appendix~\ref{app:calib} summarises both packages.
+
+\subsection{Outcome measures}\label{sec:outcomes}
+
+\paragraph{Disagreement probability.}
+The primary outcome is the probability that two independent runs of the same task in the same cell give different
+verified success outcomes. For task $i$ with success probability $p_{ic}$ in cell $c$ this is $2p_{ic}(1-p_{ic})$;
+with $k$ successes in $r$ runs, the unbiased per-task estimate is
+\begin{equation}
+  v_{ic} = \frac{2k(r-k)}{r(r-1)}, \qquad \V_c = \frac{1}{24}\sum_{i=1}^{24} v_{ic},
+\end{equation}
+the mean over the fixed panel of 24 tasks. This is a standard estimator, not a new metric. Tasks that always or
+never succeed in a cell contribute $v_{ic} = 0$ and stay in the panel.
+
+\paragraph{Action distance.}
+The secondary outcome compares behaviour rather than outcomes: the Levenshtein distance between the canonical
+tool-call sequences of two runs, divided by the length of the longer sequence, similar in spirit to the normalised
+tool-sequence distance of \citet{yagubyan2026consistent}. $D_c$ is the panel mean of the per-task mean pairwise
+distance.
+
+\paragraph{Main estimand.}
+The main estimand is the load~$\times$~environment interaction under greedy decoding,
+\begin{equation}\label{eq:theta}
+  \theta = \bigl[\V(\cell{\Dz}{\So}{\Eo}) - \V(\cell{\Dz}{\Sz}{\Eo})\bigr]
+         - \bigl[\V(\cell{\Dz}{\So}{\Ez}) - \V(\cell{\Dz}{\Sz}{\Ez})\bigr],
+\end{equation}
+defined on the fixed 24-task panel; $\theta$ asks whether the effect of server load on outcome disagreement differs
+between the clean and the perturbed environment. No direction was specified in advance. Because D, S and E are
+randomised interventions, contrasts between cells estimate total effects of these interventions on the fixed panel.
+Descriptive analyses of where runs first diverge do not support statements that a particular divergent action
+caused an outcome, and we make none.
+
+\subsection{Preregistration and analysis}\label{sec:prereg}
+
+\paragraph{Freeze and approval.}
+The preregistration (\texttt{docs/PREREGISTRATION.md}), the working protocol and the confirmatory analysis code were
+frozen at tag \texttt{protocol-v3}; a repository hook prevents later edits. The thesis advisor approved the
+preregistration before the main block started. All analyses not listed in it are labelled \exploratory{} in this
+paper and are kept in a separate code directory.
+
+\paragraph{Contrast family.}
+Besides the primary $\theta$ (not adjusted for multiplicity), five secondary contrasts were preregistered:
+the load effect $\V(\cell{\Dz}{\So}{\Ez}) - \V(\cell{\Dz}{\Sz}{\Ez})$, the environment effect
+$\V(\cell{\Dz}{\Sz}{\Eo}) - \V(\cell{\Dz}{\Sz}{\Ez})$, the decoding effect
+$\V(\cell{\Do}{\Sz}{\Ez}) - \V(\cell{\Dz}{\Sz}{\Ez})$, the load~$\times$~decoding interaction in the clean
+environment, and $\theta$ computed on action distance. Holm's procedure at family-wise $\alpha = 0.05$ is applied to
+the two-sided p-values of the secondary contrasts; their intervals are reported unadjusted, together with the Holm
+decision. A secondary contrast without a defined p-value stays in the family and is never rejected; a contrast with
+zero observed events receives $p = 1$.
+
+\paragraph{Primary interval (method A).}
+The \metaR{} repetitions form 3 disjoint pairs, $(0, 1)$, $(2, 3)$ and $(4, 5)$. Within a pair the indicator
+$\mathbf{1}[y_a \neq y_b]$ is unbiased for $2p(1-p)$; for action distance the pair statistic is the normalised
+distance. For each task the 3 pair-level contrasts are formed, and the panel-mean contrast receives a
+Welch--Satterthwaite $t$ interval at the 95\% level. The reported point estimate is this disjoint-pair estimate, on
+which the interval, p-value and classification are built. The all-pairs estimate (the U-statistic over all
+$r(r-1)/2$ run pairs, which matches the cell values $\V_c$ above) is reported alongside it; the two can differ.
+Method A was selected before the main data by a known-probability simulation with pilot-derived task probabilities,
+at least one thousand replicates per scenario, true interactions between $-2\delta$ and $+2\delta$ including zero, and
+rare-event scenarios. The preregistered selection rule kept only methods whose coverage was at least 0.93 in every
+scenario and, among those, chose the one with the highest probability of an informative classification at
+$|\theta| = \delta$; at $r = \metaR$ method A was eligible and preferred over the also-eligible but extremely wide
+method B. The simulation draws repetitions as Bernoulli trials and does not model the
+deterministic $\cell{\Dz}{\Sz}{\Ez}$ cell; it implied modest power at $|\theta| = 0.10$, and an inconclusive result
+was stated in advance as a likely and valid outcome.
+
+\paragraph{Degenerate cases.}
+Two rules handle intervals that method A cannot provide. (i)~\emph{Zero events}: if no disagreement occurs in any
+cell of a contrast, the interval is built from an exact one-sided upper bound on each cell's disagreement probability
+based on $24 \times 3$ disjoint pairs, Bonferroni-adjusted across the contrast's cells and capped at one half per
+cell; for $\theta$ this interval is $[-2U, 2U]$ with $U = 1 - (\alpha/4)^{1/N}$. (ii)~\emph{S-discordance bound}:
+under common random numbers, an inert load makes every S-difference contrast exactly zero at the pair level, which
+would make method A degenerate. A (task, pair) block is S-discordant if, in any S-difference bracket of the
+contrast, an $\So$ run differs from its paired $\Sz$ run (in outcome for $\V$, in action sequence for distance).
+With $k$ discordant blocks among $N$ complete blocks and $U$ the one-sided 95\% Clopper--Pearson upper bound for
+$k/N$ ($U = 1 - 0.05^{1/N}$ if $k = 0$), every such contrast satisfies $|\text{contrast}| \le cU$, where $c$ is the
+number of S-difference brackets ($c = 2$ for $\theta$). If the method-A interval has zero width and the zero-event
+rule does not apply, $[-cU, cU]$ is reported and classified. The values of $k$, $N$ and the bound are always reported
+for the S-difference contrasts, whether or not the bound is used. A zero-width interval in the presence of observed
+events is classified inconclusive, and a zero-width interval is never reported as ``no effect''.
+
+\paragraph{Practical threshold and classification.}
+The practical significance threshold is $\delta = 0.10$ on the absolute disagreement probability, fixed before the
+main data and used for every contrast, including the distance contrast. A change of 0.10 means that one in ten pairs
+of identical runs changes from agreeing to disagreeing on the verified outcome. Each contrast is classified by the
+preregistered rule (protocol \S8): \emph{informative effect} if its 95\% interval excludes zero; otherwise
+\emph{precise bound} if the interval lies entirely within $[-\delta, +\delta]$; otherwise \emph{inconclusive}.
+A precise bound supports only a statement of practical irrelevance for the tested system; an inconclusive result
+supports neither ``no effect'' nor an established effect.
+
+\paragraph{Sensitivity analyses.}
+Three labelled sensitivity analyses accompany $\theta$ (and, where defined, the distance contrast); none of them can
+replace the primary result. Method B uses simultaneous Clopper--Pearson bounds on each task~$\times$~cell success
+probability (Bonferroni over task~$\times$~cell) propagated conservatively to $\theta$. Method C is a within-cell
+bootstrap over repetitions, paired by repetition index, with \metaNBoot{} replicates. A bootstrap over tasks is
+reported as an approximate sensitivity analysis only, because it does not guarantee coverage for future tasks.
+
+\paragraph{Missing data and descriptive analyses.}
+Infrastructure errors (server down, HTTP 5xx, timeout) lead to a re-run of the same unit with the same seeds; both
+rows are kept, and after three infrastructure failures a unit would count as missing. A method-A pair with a missing
+member is dropped for that task in the affected contrast, and the counts are reported. Where runs first diverge
+(tool-call index and token position), the gap between the top two pre-grammar candidate log-probabilities at the first
+divergent token, and action--outcome categories of run pairs are reported descriptively only; run pairs within a
+task and cell share runs and are not independent observations.
+
+\subsection{Load acceptance rule}\label{sec:load}
+
+The realised load is measured in both S levels in the same way: during every focal LLM call the server's slot
+endpoint is sampled every 100 ms, and a focal call counts as \emph{loaded} if the median sample shows at least 2
+processing slots (the focal request included). The preregistered acceptance rule, evaluated on the $\Dz$ cells,
+requires (a)~a loaded share of at least 80\% of $\So$ focal calls, (b)~the same in the second half of each episode's
+calls, and (c)~a difference in the mean number of active slots between $\Eo$ and $\Ez$ of at most 0.25. As a control,
+the share of $\Dz\cdot\Sz$ focal calls that see more than one processing slot must be exactly zero. If any item
+fails, $\theta$ and all S contrasts are still reported, but no informative-effect or precise-bound claim about S is
+made. In the main block every item was met (all items met: \loadAcceptAll; minimum loaded share
+\loadAcceptMinLoadedShare, second-half loaded share \loadAcceptMinSecondHalfLoadedShare, $|\Eo - \Ez|$ difference in
+mean active slots \loadAcceptAbsEOneMinusEZeroMeanActive, $\Sz$ control share \loadAcceptSZeroShareAnyGtOne).
+
+\subsection{Deviations from the preregistration}\label{sec:deviations}
+
+\paragraph{Hardware.}
+The preregistration names one machine with an Apple M5 chip; the machine used up to and including the pilot was a
+fanless MacBook Air. The main block was run instead on a MacBook Pro (model identifier Mac17,2) with the same
+Apple M5 chip (10 cores: 4 performance and 6 efficiency), 16 GB of memory and active cooling. The model file,
+llama.cpp commit, server flags (same flag hash) and code were the same, and the whole main block ran on this one
+machine from scratch; hardware was not mixed within the block. Calibration and pilot results were obtained on the
+MacBook Air and are used only for design decisions, not for inference.
+
+\paragraph{Aborted partial block.}
+A first attempt at the main block on the MacBook Air was stopped by the author after \provAbortedDone{} of
+\provAbortedTotal{} episodes because of sustained heat on the fanless device. Because hardware may not change
+within a block, these \provAbortedDone{} episodes are excluded from every analysis. Their configuration, schedule and progress files
+are kept in the repository and the count is reported here (the raw episode log is kept outside version control); no other episode was excluded.
+
+\paragraph{Optional phases.}
+The optional fixed-seed diagnostic block and the exploratory adaptive-repetition phase were not run; they were never
+part of the confirmatory claims.
+
+\subsection{Data integrity}\label{sec:integrity}
+
+An integrity check over the main block found \nUnitsKept{} of \nUnitsExpected{} expected units, each present exactly
+once (\nUnitsMissing{} missing, \nDuplicateCompletedAttempts{} duplicate completed attempts) and
+\nInfraErrorRows{} infrastructure-error rows, so no unit was re-run and no pair was dropped. All seeds matched their
+recomputation from $H(\cdot)$; model, server, configuration and domain constants were uniform across episodes; and
+every episode was logged from a clean working tree at a single git commit
+(\texttt{\small\metaDataGitSha}). The confirmatory analysis reads only these logs, and every number in this paper is
+generated from them by code and inserted as a macro.
+
+\subsection{AI assistance}\label{sec:ai}
+
+The agent under test is the local Qwen3-4B-Instruct-2507 model described above; no other language model takes part
+in any episode, and no language model judges success. Claude (Anthropic), used through Claude Code, did most of the
+engineering and writing work of this study: it wrote the environment, the agent loop, the serving and load
+harness, the runner, the integrity checks and the analysis and report code; it drafted the task catalogue,
+including instructions, verifiers, oracles and broken solutions; and it drafted the protocol, the preregistration
+and the text of this paper. Separate Claude instances acting as reviewers audited the task catalogue, the
+preregistration and the main results; their reports are kept in the repository and are not an independent human
+review. All code was tested by an automated test suite (unit, verifier and oracle tests) and by static checks; the
+preregistration was approved by the thesis advisor before data collection; and every reported number is produced
+from the logs by the analysis code and checked against the generated results by a script before the paper is built.
+Claude Code sessions also launched and monitored the calibration, pilot and main runs: the main block was set up and
+run on the teammate's MacBook Pro by a Claude Code session following a written hand-off procedure, with the teammate
+operating the machine. The author reviewed and
+edited all text and is responsible for its content.

@@ -1,0 +1,83 @@
+% Related Work. Sources and allowed claims: paper/related_notes.md (binding), docs/LITERATURE.md.
+% No result numbers here; no figures quoted from cited works (abstract-only sources are paraphrased
+% within what their abstracts state).
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Nondeterminism in LLM inference and serving.}
+Greedy decoding does not by itself make LLM inference reproducible.
+\citet{atil2024nondeterminism} report run-to-run variation in both outputs and accuracy for several hosted
+models under nominally deterministic settings (temperature zero, fixed seed, fixed inputs), while a local
+control model was deterministic; because the hosted servers could not be observed, the server-side causes
+they discuss (batching, chunked prefill, prefix caching) remain hypotheses rather than tested factors.
+\citet{he2025defeating} identify a concrete mechanism on GPU inference servers: kernels that are not
+batch-invariant make the numerics of a request depend on the batch it is served in, and server load changes
+batch size, so repeated greedy completions of one prompt can differ; batch-invariant kernels restored
+identical outputs at some throughput cost. The closest serving-side precedent for our setting is
+\citet{patodiya2026samerequest}, who show that serving-path choices in llama.cpp and vLLM (prefix reuse
+versus recomputation) can change multi-turn agent trajectories under greedy decoding and that quantization
+amplifies this cache-induced divergence. That study measured the divergence between the cache-hit and the
+recompute path with serial, single-slot requests and explicitly without concurrent load, on a discrete GPU.
+We hold prompt caching fixed (disabled) and instead randomize concurrent load, on Apple Silicon with the Metal
+backend; its GPU measurements do not transfer to our system, so the size of any load effect on our stack is an
+empirical question.
+
+\paragraph{Consistency and reliability of multi-step agents.}
+Run-to-run variability of tool-using agents is an established object of study.
+\citet{yagubyan2026consistent} measure the behavioural reproducibility of hosted models on tool-calling tasks
+with deterministic simulated tools, using a normalized edit distance over tool-call sequences and the
+position of the first divergence, and find that repeated runs diverge, mostly early in the trajectory; our
+action-sequence distance and first-divergence measures follow this precedent and serve only as supporting
+measures. \citet{rabanser2026reliability} propose a multi-dimensional view of agent reliability that
+includes consistency over repeated runs (of outcomes, trajectories and resource use) and robustness to
+injected faults, and they name batch-size variation from concurrent server load as a possible residual noise
+source; in the part of that work we read, load is discussed but not manipulated.
+\citet{mustahsan2025stochasticity} decompose agent score variance into between-query and within-query
+components with the intraclass correlation and show that within-query inconsistency is substantial.
+\citet{abichandani2026rsd} define a trajectory-level inconsistency measure between rollouts from the same
+state and, according to their abstract, use it as a fine-tuning signal to reduce variation in task progress.
+\citet{bjarnason2026randomness} report, again per their abstract, that single-run pass@1 on a software
+engineering benchmark shifts by several points across runs even at temperature zero, and recommend multiple
+runs and power analysis. Our success criterion follows the final-state verification used in
+$\tau$-bench~\citep{yao2024taubench}, which also introduced the pass$^k$ consistency metric; unlike $\tau$-bench, our setting has no simulated user and no LLM-based judgement.
+
+\paragraph{System-level, factorial and fault-injection designs.}
+Treating the evaluated agent as a system rather than a model, and studying configuration factors jointly,
+also has precedents. \citet{wiedmann2026agentsaresystems} run a full-factorial evaluation of coding agents
+over several configuration axes with repeated runs per cell and decompose the resulting variance, finding
+that, among runs that pass their quality hurdle, repetition of an identical configuration accounts for a
+large share of the variation; in their design
+serving load and tool faults were not manipulated. \citet{emde2026maseval} evaluate whole (multi-)agent
+systems and report, in their abstract, that the choice of agent framework matters about as much as the
+choice of model. On the environment side, \citet{iannillo2026mcpfaults} inject seeded permanent, transient
+and intermittent tool-call faults in a factorial design over model sizes, agent stacks and fault conditions,
+and report that permanent-heavy fault conditions sharply degrade task completion. These studies vary agent
+configuration or fault conditions and mostly target mean quality; we hold the agent configuration fixed and
+treat serving load and a bounded composite environment perturbation as randomized factors whose joint effect
+on outcome consistency is the target.
+
+\paragraph{Statistical practice for evaluations.}
+\citet{miller2024errorbars} frame model evaluation as statistical estimation, treating evaluation items as
+samples from a population and giving formulas for error bars, comparisons and experiment planning; our
+inferential target differs in that it is the fixed panel of tasks we built, and task-level resampling is
+used only as an approximate sensitivity analysis. \citet{kapoor2024agentsthatmatter} argue that agent
+evaluations should report cost alongside accuracy and that inconsistent evaluation practice undermines
+reproducibility, which motivates our reporting of per-episode cost (tokens and wall time) alongside outcomes.
+\citet{cheng2026costefficient} study, according to their abstract, how to allocate a fixed evaluation budget
+across tasks and repeated runs, using disagreement between repeats to bound the error.
+\citet{shen2026speculative} are the direct precedent for allocating repeats with a uniform pilot followed by
+Neyman allocation: their method adds hierarchical Beta-Binomial pooling across items and a fixed-weight
+combination of pilot and continuation stages (with an asynchronous variant), and is evaluated on
+non-agentic benchmarks with binary success. The optional adaptive-repetition phase in our protocol belongs
+to this family, makes no methodological claim of its own, was not run for this paper, and is not connected
+to the main claim.
+
+\paragraph{Positioning.}
+Each ingredient of our design therefore has a precedent: load-dependent numerics, serving-path divergence in
+llama.cpp, trajectory consistency metrics, fault injection and factorial variance designs. Our contribution
+is deliberately narrow. On a pinned local llama.cpp server with a quantized model on Apple Silicon and Metal,
+we cross decoding, concurrent serving load and environment perturbation in a randomized factorial design with
+code-verified outcomes, and estimate one preregistered contrast: the interaction between serving load and
+environment perturbation under greedy decoding. Among the sources we screened, we found no study that
+randomizes serving load and environment perturbation in the same design and estimates their interaction on
+verified agent outcomes; this describes our screen, not the absence of such work.

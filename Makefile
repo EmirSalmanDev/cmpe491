@@ -1,5 +1,5 @@
 # agentvar — single entry point. Targets are added phase by phase (see PLAN.md).
-.PHONY: demo results-report setup test lint fmt check server server-stop server-status smoke models llama sanity calib calib-report run check-integrity pilot-report
+.PHONY: paper paper-generated paper-macros reproduce check-numbers unpack demo results-report setup test lint fmt check server server-stop server-status smoke models llama sanity calib calib-report run check-integrity pilot-report
 
 # uv/cmake may live in ~/.local/bin (uv installer, `uv tool install cmake`) without being on PATH yet.
 UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
@@ -22,7 +22,7 @@ fmt:
 	$(UV) run ruff format .
 
 # Phase 0: lint + test. check-numbers / check-integrity join in later phases.
-check: lint test
+check: lint test check-numbers
 
 # Protocol build = macOS/Metal. On Linux/WSL2 (demo only, NOT protocol-conformant): CUDA if nvcc exists, else CPU.
 UNAME_S := $(shell uname -s)
@@ -104,3 +104,37 @@ results-report:
 	$(PY) -m agentvar.reports.figures --results $(OUT) $(if $(DEMO),--banner "$(DEMO)")
 	$(PY) -m agentvar.reports.examples --data $(DATA) --results $(OUT) $(if $(DEMO),--banner "$(DEMO)")
 	$(PY) -m agentvar.reports.results_doc --results $(OUT) --data $(DATA) --out $(SUMMARY) $(if $(DEMO),--demo "$(DEMO)")
+
+# Phase 9: paper. Numbers only via generated macros (scripts/check_numbers.py).
+ABORTED ?= runs/main_aborted_m5_20261117
+TECTONIC ?= $(shell command -v tectonic 2>/dev/null || echo /opt/homebrew/bin/tectonic)
+
+unpack:
+	$(PY) scripts/unpack_block.py main
+
+paper-macros:
+	$(PY) -m agentvar.reports.paper_macros --results results --data runs/main --aborted $(ABORTED)
+
+check-numbers:
+	$(PY) scripts/check_numbers.py
+
+paper-generated:
+	rm -rf paper/generated && mkdir -p paper/generated/tables paper/generated/figs
+	cp results/macros.tex results/paper/macros_extra.tex results/paper/table_contrasts.tex paper/generated/
+	cp results/tables/*.tex paper/generated/tables/
+	cp results/figs/*.pdf paper/generated/figs/
+
+paper: paper-generated check-numbers
+	mkdir -p paper/build
+	cd paper && $(TECTONIC) -X compile main.tex --outdir build --keep-logs
+	@echo "-> paper/build/main.pdf"
+
+# Rebuild every table/figure/macro from the archived logs, then fail if the committed results changed.
+reproduce: unpack
+	$(MAKE) analysis DATA=runs/main OUT=results
+	$(MAKE) results-report DATA=runs/main OUT=results SUMMARY=docs/RESULTS_SUMMARY.md
+	$(MAKE) paper-macros
+	$(PY) -m agentvar.reports.jury_brief --results results --out docs/JURY_BRIEF.md
+	git diff --exit-code --stat -- results/numbers.json results/details.json results/macros.tex results/tables results/exploratory results/paper docs/RESULTS_SUMMARY.md docs/JURY_BRIEF.md
+	$(MAKE) paper
+	@echo "reproduce: OK (results identical to committed; paper built)"
