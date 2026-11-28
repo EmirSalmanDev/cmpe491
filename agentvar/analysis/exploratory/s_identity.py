@@ -2,7 +2,9 @@
 
 For each D level and each (task, E, rep): compare S1 vs S0 completion texts (per LLM call), action sequences and
 outcomes; and, for D0 calls with identical prompts, the max |logprob| difference over the returned top-k
-(pre-grammar distribution). Output: <out>/exploratory/s_identity.json. Label: exploratory.
+(pre-grammar distribution). Also broken down by E level and listed per changed pair (task, E, rep, outcome
+direction), because changes cluster within tasks (review M3): the pooled upper bound assumes independent pairs and
+is therefore optimistic. Output: <out>/exploratory/s_identity.json. Label: exploratory.
 """
 
 from __future__ import annotations
@@ -54,6 +56,8 @@ def analyse(data: pathlib.Path) -> dict:
     for D in (0, 1):
         n = same_txt = same_act = same_out = 0
         drifts: list[float] = []
+        by_e: dict[str, dict[str, int]] = {}
+        changed: list[dict] = []
         for (t, d, s, e, rep), r1 in eps.items():
             if d != D or s != 1 or (t, d, 0, e, rep) not in eps:
                 continue
@@ -61,9 +65,30 @@ def analyse(data: pathlib.Path) -> dict:
             n += 1
             s1 = sorted(steps[(t, d, 1, e, rep)], key=lambda x: x["llm_call_idx"])
             s0 = sorted(steps[(t, d, 0, e, rep)], key=lambda x: x["llm_call_idx"])
-            same_txt += [x["completion"]["text"] for x in s1] == [x["completion"]["text"] for x in s0]
-            same_act += r1["action_sequence_canonical"] == r0["action_sequence_canonical"]
-            same_out += r1["success"] == r0["success"]
+            t_same = [x["completion"]["text"] for x in s1] == [x["completion"]["text"] for x in s0]
+            a_same = r1["action_sequence_canonical"] == r0["action_sequence_canonical"]
+            o_same = r1["success"] == r0["success"]
+            same_txt += t_same
+            same_act += a_same
+            same_out += o_same
+            be = by_e.setdefault(
+                f"E{e}", {"n_pairs": 0, "n_text_changed": 0, "n_action_changed": 0, "n_outcome_changed": 0}
+            )
+            be["n_pairs"] += 1
+            be["n_text_changed"] += not t_same
+            be["n_action_changed"] += not a_same
+            be["n_outcome_changed"] += not o_same
+            if not t_same:
+                changed.append(
+                    {
+                        "task_id": t,
+                        "E": e,
+                        "rep": rep,
+                        "action_changed": not a_same,
+                        "success_S0": bool(r0["success"]),
+                        "success_S1": bool(r1["success"]),
+                    }
+                )
             if D == 0:
                 for a, b in zip(s1, s0, strict=False):
                     if a.get("prompt_sha256") is not None and a.get("prompt_sha256") == b.get("prompt_sha256"):
@@ -76,6 +101,13 @@ def analyse(data: pathlib.Path) -> dict:
             "identical_texts": same_txt,
             "identical_actions": same_act,
             "identical_outcomes": same_out,
+            "by_E": dict(sorted(by_e.items())),
+            "changed_pairs": sorted(changed, key=lambda c: (c["task_id"], c["E"], c["rep"])),
+            "n_tasks_with_change": len({c["task_id"] for c in changed}),
+            "n_outcome_S0_success_S1_fail": sum(c["success_S0"] and not c["success_S1"] for c in changed),
+            "n_outcome_S0_fail_S1_success": sum(c["success_S1"] and not c["success_S0"] for c in changed),
+            "cluster_note": "pairs are clustered within tasks (r reps share a task); the upper bound treats them as "
+            "independent and is therefore optimistic",
         }
         if D == 0 and drifts:
             out["D0"]["logprob_drift"] = {

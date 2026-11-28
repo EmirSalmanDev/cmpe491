@@ -1,0 +1,48 @@
+% agentvar paper. Build: `make paper` (copies results/ -> generated/, runs check-numbers, compiles with tectonic).
+% Every result number is a macro from generated/macros.tex (frozen analysis) or generated/macros_extra.tex
+% (paper-only exploratory/provenance numbers). Never type a result by hand.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{adjustbox}
+\usepackage[hidelinks]{hyperref}
+
+\input{generated/macros}
+\input{generated/macros_extra}
+\input{preamble_macros}
+
+\title{Why Does the Same Agent Behave Differently on a Rerun?\\
+\large A Preregistered Factorial Study of Decoding, Server Load and Environment Perturbation\\
+for a Local Quantized LLM Agent}
+\author{Emir Salman}
+\date{}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/method}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

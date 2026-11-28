@@ -35,19 +35,24 @@ Ayrık-çift nokta tahmini -0.014, tüm-çift tahmini -0.008; S-uyuşmazlık k/N
 - Yoğunlaşma (açıklama; sınıf değişmez): görev düzeyi (tüm-çift) θ katkıları 24 görevin 23'inde 0; sıfırdan farklı olanlar: c03 (-0.200). Sınıf ön kayıtlı yöntem A'dan gelir; ancak sonuç az sayıda göreve dayanır ve birlikte raporlanan S-uyuşmazlık sınırı (±0.170) δ = 0.1 değerinden geniştir. Bu durum makalede sınırlılık olarak belirtilmelidir.
 
 ## 4. Kontrast ailesi (RQ1)
-| kontrast | nokta | %95 aralık | aralık kaynağı | sınıf | Holm (α=0.05) |
-|---|---|---|---|---|---|
-| θ = S×E ∣ D0 (birincil) | -0.014 | [-0.074, 0.046] | yöntem A | precise bound | — |
-| S ∣ D0,E0 | 0.000 | [-0.050, 0.050] | sıfır-olay sınırı | precise bound | ret yok |
-| E ∣ D0,S0 | 0.278 | [0.190, 0.365] | yöntem A | informative effect | ret |
-| D ∣ S0,E0 | 0.042 | [-0.017, 0.101] | yöntem A | inconclusive | ret yok |
-| S×D ∣ E0 | 0.000 | [-0.082, 0.082] | S-uyuşmazlık sınırı (k=0/N=72) | precise bound | ret yok |
-| θ (eylem uzaklığı) | 0.000 | [-0.170, 0.170] | S-uyuşmazlık sınırı (k=2/N=72) | inconclusive | ret yok |
+| kontrast | nokta (ayrık-çift) | tüm-çift | %95 aralık | aralık kaynağı | sınıf | Holm (α=0.05) |
+|---|---|---|---|---|---|---|
+| θ = S×E ∣ D0 (birincil) | -0.014 | -0.008 | [-0.074, 0.046] | yöntem A | precise bound | — |
+| S ∣ D0,E0 | 0.000 | 0.000 | [-0.050, 0.050] | sıfır-olay sınırı | precise bound | ret yok |
+| E ∣ D0,S0 | 0.278 | 0.228 | [0.190, 0.365] | yöntem A | informative effect | ret |
+| D ∣ S0,E0 | 0.042 | 0.053 | [-0.017, 0.101] | yöntem A | inconclusive | ret yok |
+| S×D ∣ E0 | 0.000 | 0.000 | [-0.082, 0.082] | S-uyuşmazlık sınırı (k=0/N=72) | precise bound | ret yok |
+| θ (eylem uzaklığı) | 0.000 | -0.001 | [-0.170, 0.170] | S-uyuşmazlık sınırı (k=2/N=72) | inconclusive | ret yok |
 
 Şekil: `results/figs/fig_contrasts.pdf`. Holm ile reddedilen ikincil kontrast sayısı: 1.
-- **H1** (D0'da S1 > 0 ayrışma): S | D0,E0 sınıfı **precise bound**; S-uyuşmazlık k/N = 0/72.
+Nokta tahmini, aralığın merkezlendiği ön kayıtlı ayrık-çift tahminidir (prereg §6.2/1); tüm-çift sütunu §2'deki hücre V
+farklarıyla eşleşen betimsel U-istatistiğidir, bu yüzden ikisi farklı olabilir.
+- **H1** (D0'da S1 > 0 ayrışma): S | D0,E0 sınıfı **precise bound**; S-uyuşmazlık k/N = 0/72. Sıfır olay gözlendi; bu, etki yokluğunun kanıtı değildir (üst sınır verildi).
 - **H2** (D en büyük tek kaynak): D | S0,E0 = 0.042 (inconclusive); S | D0,E0 = 0.000; E | D0,S0 = 0.278 (informative effect).
-- **H3** (E1 tutarsızlığı değiştirir): E | D0,S0 sınıfı **informative effect**.
+  Hüküm: bu panelde **desteklenmedi** — D | S0,E0 inconclusive. D ile E arasında ön kayıtlı bir karşılaştırma yoktur; E'nin noktasal olarak büyük olması yalnız betimseldir, çıkarımsal bir "E > D" iddiası kurulmaz.
+- **H3** (E1 tutarsızlığı değiştirir): E | D0,S0 sınıfı **informative effect**. E1 tek bir **bileşik perturbasyondur** (hata + sıra
+  etkileri birlikte; bileşenlere ayrılmaz, prereg §3). V(D0,S0,E0) = 0 tasarım gereğidir (prereg §6.0); bu nedenle E | D0,S0, tekrarlar
+  arasında değişen ortam seed'lerinin deterministik tabana eklediği ayrışmayı ölçer ve yalnız bu sistem/panel için geçerlidir.
 
 ## 5. Duyarlılık (doğrulayıcı değil)
 θ için: B: [-0.993, 0.992] (inconclusive) · C: [-0.030, 0.027] (precise bound) · TB: [-0.025, 0.000] (precise bound). (Görev bootstrap'ı yalnız yaklaşık duyarlılık analizidir.)
@@ -64,12 +69,18 @@ Ayrık-çift nokta tahmini -0.014, tüm-çift tahmini -0.008; S-uyuşmazlık k/N
 | D1S1E0 | 360 | 0.17 | 3.0 / 90.0 | 0.73 | 0.62 | 0.03 | 0.21 / 0.09 | 0.05 |
 | D1S1E1 | 360 | 0.78 | 2.0 / 41.5 | 4.81 | 0.17 | 0.29 | 0.05 / 0.25 | 0.24 |
 
-Not: pairs within a task x cell share runs (r(r-1)/2 pairs from r runs); not independent observations. İlk ayrışmanın başarısızlığa *neden olduğu* iddia edilmez. Şekil: `results/figs/fig_firstdiv.pdf`.
-Nitel örnekler (`results/examples/`): example1_discordant_outcome_D0S0E1.md, example2_diff_path_both_success_D0S0E1.md, example3_diff_path_both_success_D1S0E0.md, example4_load_only_D0E1.md.
+Not: bir görev × hücre içindeki çiftler koşuları paylaşır (r koşudan r(r−1)/2 çift); bağımsız gözlem değildir.
+Logprob farkı sütunu yalnız iki koşu ilk farklı tokende **aynı istemi** gördüğünde "örneklemede yakın eşitlik" anlamı taşır; E1
+hücrelerinde ayrışma çoğunlukla farklı ortam gözlemlerinden (hata/sıra) kaynaklanır ve iki koşu farklı istem görür, bu yüzden oradaki
+büyük farklar yakın eşitlik ölçüsü değildir. İlk ayrışmanın başarısızlığa *neden olduğu* iddia edilmez. Şekil: `results/figs/fig_firstdiv.pdf`.
+Nitel örnekler (`results/examples/`): example1_discordant_outcome_D0S0E1.md, example2_diff_path_both_success_D0S0E1.md, example3_diff_path_both_success_D1S0E0.md, example4_load_only_D0E1.md, example5_load_outcome_change_D0E1.md.
 
 ## 7. Keşifsel (ön kayıtsız) — yük tek başına bir koşuyu değiştiriyor mu?
 - D0: CRN eşli 288 S1/S0 koşu çiftinin 4'sinde metin değişti (tek yönlü %95 üst sınır 0.031).
+- D0 E kırılımı — E0: metin 0/144, eylem 0, sonuç 0; E1: metin 4/144, eylem 3, sonuç 3. Değişen çiftler 2 göreve dağılıyor (c03, c06); sonuç yönü S0 başarılı → S1 başarısız 3, S0 başarısız → S1 başarılı 0.
 - D1: CRN eşli 288 S1/S0 koşu çiftinin 10'sinde metin değişti (tek yönlü %95 üst sınır 0.058).
+- D1 E kırılımı — E0: metin 6/144, eylem 4, sonuç 0; E1: metin 4/144, eylem 3, sonuç 3. Değişen çiftler 7 göreve dağılıyor (c03, c05, c06, f01, f05, i03, i06); sonuç yönü S0 başarılı → S1 başarısız 1, S0 başarısız → S1 başarılı 2.
+- Çiftler görev içinde kümelenmiştir (aynı görevin tekrarları); yukarıdaki üst sınırlar bağımsızlık varsayar ve bu nedenle iyimserdir. Yük etkisizdir denemez: D0'da yük 3/288 CRN çiftinde doğrulanmış sonucu değiştirdi (randomize S müdahalesinin toplam etkisi; ilk farklı adımın sonucu belirlediği iddia edilmez).
 - D0 odak çağrılarında (aynı istem) logprob kayması 2035/2035 çağrıda sıfırdan farklı (medyan maks |Δ| 0.0412, en çok 1.0283; grammar öncesi dağılım; aynı aday tokenlar karşılaştırıldığı için alt sınır).
 - Bu bölüm **keşifseldir**; doğrulayıcı iddialara dayanak olmaz.
 
