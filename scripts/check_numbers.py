@@ -30,7 +30,9 @@ STRIP_ARG = re.compile(
     r"\*?(?:\[[^\]]*\])?\{[^}]*\}"
 )
 MACRO = re.compile(r"\\([A-Za-z]+)")
-DIMEN = re.compile(r"\d+(?:\.\d+)?\s*(?:pt|em|ex|cm|mm|in|\\(?:linewidth|textwidth|columnwidth))")
+DIMEN = re.compile(
+    r"\d+(?:\.\d+)?(?:pt|em|ex|cm|mm|in)(?![A-Za-z])|\d+(?:\.\d+)?\s*\\(?:linewidth|textwidth|columnwidth)"
+)
 
 
 def load_whitelist() -> tuple[set[str], list[re.Pattern]]:
@@ -66,7 +68,8 @@ def check_sections(errors: list[str]) -> None:
     own = [ROOT / "paper" / "preamble_macros.tex", ROOT / "paper" / "main.tex"]
     known = defined_macros(gen + own)
     gen_prefix = re.compile(
-        r"^(cells|contrast|theta|divergence|load|meta|n[A-Z]|holm|sensitivity|explo|conc|panel|prov|classification|claims)"
+        r"^(?:(?:cells|contrast|theta|divergence|load|meta|n|holm|sensitivity|explo|conc|panel|prov)(?=[A-Z])"
+        r"|classification$|claims[A-Z])"
     )
     for f in sorted((ROOT / "paper" / "sections").glob("*.tex")):
         for i, line in enumerate(f.read_text().splitlines(), 1):

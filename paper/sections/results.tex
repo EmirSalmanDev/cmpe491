@@ -1,0 +1,245 @@
+\section{Results}\label{sec:results}
+
+All numbers in this section are generated from the episode logs by the frozen analysis code (confirmatory results) or
+by separately labelled exploratory scripts. Intervals are 95\% intervals; $\delta=\metaDelta{}$ throughout.
+
+\subsection{Data, integrity and realised load}\label{sec:res-data}
+
+The main block contains \nEpisodeRows{} episode records. All \nUnitsExpected{} scheduled units (24 tasks $\times$
+8 cells $\times$ \metaR{} repetitions) were completed and entered the analysis (\nUnitsKept{} kept, \nUnitsMissing{}
+missing); there were \nInfraErrorRows{} infrastructure-error records and \nDuplicateCompletedAttempts{} duplicate
+completed attempts. The integrity check (one unit per schedule entry, seeds equal to their recomputation, uniform
+model, server and configuration constants, clean git tree) passed. The whole block ran on a single machine that
+differs from the preregistered one; an earlier, aborted start of the block on the preregistered machine
+(\provAbortedDone{} of \provAbortedTotal{} episodes) is excluded from all analyses
+(Section~\ref{sec:method}).
+
+The load manipulation was realised as preregistered. In the D0 cells with load, the smallest share of focal calls that
+saw at least two processing slots was \loadAcceptMinLoadedShare{} overall and \loadAcceptMinSecondHalfLoadedShare{} in
+the second half of each episode; the mean number of active slots was \loadDZeroSOneEZeroMeanActive{} in E0 and
+\loadDZeroSOneEOneMeanActive{} in E1 (absolute difference \loadAcceptAbsEOneMinusEZeroMeanActive{}). In the S0 control
+cells, the share of focal calls that saw more than one processing slot was \loadAcceptSZeroShareAnyGtOne{}. All
+preregistered acceptance criteria were met, so the S contrasts are not restricted.
+
+Of the 24 panel tasks, \panelNAlwaysSuccess{} succeeded in every run of every cell and \panelNNeverSuccess{} never
+succeeded; as preregistered, they stay in the panel and contribute $v=0$ to every cell. The remaining
+\panelNInformative{} tasks carry all of the observed disagreement.
+
+\subsection{Cell-level disagreement}\label{sec:res-cells}
+
+Table~\ref{tab:cells} and Figure~\ref{fig:cells} give the per-cell descriptives. Under greedy decoding in the clean
+environment, every repetition of a task produced the same outcome, with and without load:
+$\V(\cell{\Dz}{\Sz}{\Ez})=\cellsDZeroSZeroEZeroV{}$ and $\V(\cell{\Dz}{\So}{\Ez})=\cellsDZeroSOneEZeroV{}$. The first
+of these is zero by design, because with greedy decoding, no perturbation and no load, a run is a deterministic
+function of the task. The two cells also have the same success rate (\cellsDZeroSZeroEZeroSuccess{}) and the same mean
+number of completion tokens (\cellsDZeroSZeroEZeroTokens{}), while the mean wall time per episode rose from
+\cellsDZeroSZeroEZeroWallS{}\,s to \cellsDZeroSOneEZeroWallS{}\,s under load. Sampling produced some disagreement in
+the clean environment ($\V(\cell{\Do}{\Sz}{\Ez})=\cellsDOneSZeroEZeroV{}$). The perturbed environment produced the
+largest values, between \cellsDZeroSOneEOneV{} and \cellsDOneSOneEOneV{} across the four E1 cells, and lowered the
+success rate (for example from \cellsDZeroSZeroEZeroSuccess{} to \cellsDZeroSZeroEOneSuccess{} under
+$\cell{\Dz}{\Sz}{\cdot}$).
+
+\begin{table}[t]
+  \centering
+  \caption{Per-cell descriptives on the fixed panel of 24 tasks with \metaR{} repetitions per cell. $V$ is the
+  panel mean of the per-task disagreement estimate $2k(r-k)/(r(r-1))$; Distance is the panel mean of the normalised
+  Levenshtein distance between canonical tool-call sequences; tool attempts, completion tokens and wall time are
+  per-episode means.}
+  \label{tab:cells}
+  \input{generated/tables/table1_cells}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\linewidth]{generated/figs/fig_cells.pdf}
+  \caption{Outcome disagreement $V$ per cell. Both greedy, clean-environment cells are exactly zero.}
+  \label{fig:cells}
+\end{figure}
+
+\subsection{Primary estimand: load $\times$ environment under greedy decoding (RQ2)}\label{sec:res-theta}
+
+The preregistered method-A estimate of the interaction in Equation~\eqref{eq:theta} was
+$\theta=\thetaPoint{}$ with 95\% interval $[\thetaCiLow{}, \thetaCiHigh{}]$ ($\mathrm{df}=\thetaDf{}$,
+$p=\thetaP{}$). The interval contains zero and lies entirely within $[-\delta,+\delta]$, so the preregistered
+classification is \emph{\thetaClass{}}. \textbf{For the tested system, the load~$\times$~environment interaction under
+greedy decoding lies within $\pm\metaDelta{}$}; we can rule out, for this model, machine and task panel, interactions
+larger than $\delta$ in either direction. This is not a claim that the interaction is zero, and it does not extend to
+other models, servers or tasks. The all-pairs estimate, which uses every pair of repetitions instead of the three
+disjoint pairs, was $\thetaPointAllpairs{}$. H\textsubscript{main} ($\theta\neq0$) is therefore not supported.
+
+\paragraph{The bound is fragile.}
+The classification is correct under the preregistered rule, but four facts limit how much weight it can carry.
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \emph{It rests on one task.} The task-level (all-pairs) contribution to $\theta$ is exactly zero for
+  \concThetaNTasksZero{} of the \concThetaNTasks{} tasks; only task \task{\concThetaTasksNonzero{}} contributes
+  ($\concThetaOnlyTaskAllpairs{}$ at the task level). The method-A interval, with $\mathrm{df}=\thetaDf{}$, is in effect
+  built from the variance of this single task's pair-level contrasts.
+  \item \emph{The S-discordance bound is wider than $\delta$.} For every S-difference contrast the preregistration
+  requires reporting the number of (task, disjoint pair) blocks in which a loaded run differs from its paired unloaded
+  run. For $\theta$ this was $k=\thetaSDiscordanceK{}$ of $N=\thetaSDiscordanceN{}$ blocks, which bounds the
+  interaction only by $\pm\thetaSDiscordanceBound{}$, wider than $\delta$. This bound is reported but not used for
+  classification, because the method-A interval is not degenerate.
+  \item \emph{Sensitivity analyses disagree.} The conservative simultaneous Clopper--Pearson method B gives
+  $[\sensitivityThetaBLow{}, \sensitivityThetaBHigh{}]$ (\sensitivityThetaBClass{}), whereas the within-cell repetition
+  bootstrap C gives $[\sensitivityThetaCLow{}, \sensitivityThetaCHigh{}]$ (\sensitivityThetaCClass{}) and the task
+  bootstrap, an approximate sensitivity analysis without coverage guarantee for future tasks, gives
+  $[\sensitivityThetaTBLow{}, \sensitivityThetaTBHigh{}]$ (\sensitivityThetaTBClass{}). None of these replaces the
+  primary method.
+  \item \emph{The classification sits on a knife edge.} The load-induced outcome changes in task
+  \task{\concThetaTasksNonzero{}} fell into disjoint pairs in a way that left the pair-level contrasts of that task
+  unequal, which gives method A a nonzero variance. Had the same load-induced outcome flips fallen into distinct
+  disjoint pairs, each pair-level contrast of that task would have been identical, the method-A interval would have had
+  zero width, the preregistered S-discordance rule would have applied, and its bound (already
+  $\pm\thetaSDiscordanceBound{}$ at the observed $k$) would have exceeded $\delta$; the result would then have been
+  \emph{inconclusive}. A larger and more consistent load effect would thus have produced a weaker classification. The
+  preregistered simulation used to select method A did not model an effect concentrated in a single task.
+\end{enumerate}
+We therefore report $\theta$ as a fragile precise bound that holds for the tested system only. The classification is
+not changed, since doing so would depart from the preregistration.
+
+\subsection{Secondary contrasts (RQ1; H1--H3)}\label{sec:res-secondary}
+
+Table~\ref{tab:contrasts} and Figure~\ref{fig:contrasts} report the full preregistered family. The column ``Est.''\ is
+the disjoint-pair estimate on which the interval, the $p$-value and the classification are built; the ``All-pairs''
+column is a descriptive estimate that uses every pair of repetitions and matches the differences of the cell values in
+Table~\ref{tab:cells}. The two can differ (for the environment contrast they are \contrastEDZeroSZeroPoint{} and
+\contrastEDZeroSZeroPointAllpairs{}). Holm's procedure at family-wise $\alpha=\metaHolmAlpha{}$ rejected
+\holmNRejected{} of the \provHolmNSecondary{} secondary hypotheses; intervals are unadjusted.
+
+\begin{table}[t]
+  \centering
+  \caption{Preregistered contrast family. Est.: disjoint-pair estimate (basis of interval and class); All-pairs:
+  descriptive estimate. Intervals are unadjusted 95\% intervals from method A, from the zero-event bound, or from the
+  S-discordance bound when the method-A interval has zero width. Holm: decision at family-wise
+  $\alpha=\metaHolmAlpha{}$ over the five secondary contrasts; contrasts without a defined $p$-value stay in the
+  family and are never rejected.}
+  \label{tab:contrasts}
+  \begin{adjustbox}{max width=\textwidth}
+    \input{generated/table_contrasts}
+  \end{adjustbox}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\linewidth]{generated/figs/fig_contrasts.pdf}
+  \caption{Point estimates and 95\% intervals of the preregistered contrasts with their classification. The shaded
+  band is $\pm\delta$.}
+  \label{fig:contrasts}
+\end{figure}
+
+\paragraph{Load in the clean environment (H1).}
+Under greedy decoding in the clean environment, no pair of runs disagreed in either load condition, and no loaded run
+differed in outcome from its paired unloaded run ($k=\contrastSDZeroEZeroSDiscordanceK{}$ of
+$N=\contrastSDZeroEZeroSDiscordanceN{}$ blocks). The preregistered zero-event rule gives the interval
+$[\contrastSDZeroEZeroCiLow{}, \contrastSDZeroEZeroCiHigh{}]$, a \contrastSDZeroEZeroClass{}. Zero observed events are
+not evidence that load has no effect: they bound the effect for this system, panel and number of repetitions, and
+load-induced effects smaller than this bound, or effects confined to other conditions, remain possible (see
+Section~\ref{sec:res-explo}). H1, which expected more than zero divergence under load, is not supported by this
+contrast.
+
+\paragraph{Environment perturbation (H3).}
+The environment contrast under greedy decoding without load was \contrastEDZeroSZeroPoint{} with interval
+$[\contrastEDZeroSZeroCiLow{}, \contrastEDZeroSZeroCiHigh{}]$, an \contrastEDZeroSZeroClass{}, and the only contrast
+rejected by Holm. Two qualifications define what this effect is. First, E1 is a single compound perturbation: transient
+tool errors and the permutation of returned lists are applied together and their separate contributions are not
+identified. Second, $\V(\cell{\Dz}{\Sz}{\Ez})=0$ holds by design, so the contrast measures the disagreement that
+environment seeds varying across repetitions add to an otherwise deterministic baseline. H3 (E1 changes disagreement)
+is supported in this narrow sense, for this system and panel.
+
+\paragraph{Decoding (H2).}
+The decoding contrast in the clean environment without load was \contrastDSZeroEZeroPoint{} with interval
+$[\contrastDSZeroEZeroCiLow{}, \contrastDSZeroEZeroCiHigh{}]$ (Holm-adjusted $p=\contrastDSZeroEZeroPHolm{}$). The
+upper limit lies just above $\delta$, so the result is \contrastDSZeroEZeroClass{}: the data are compatible both with a
+negligible and with a practically relevant effect of sampling. H2, which expected decoding to be the largest single
+source of disagreement, is not supported on this panel. The preregistration contains no test comparing the decoding and
+environment contrasts, so the larger point estimate for E is descriptive and we make no inferential claim that E
+produces more disagreement than D.
+
+\paragraph{Load $\times$ decoding.}
+In the clean environment, no loaded run differed in outcome from its paired unloaded run under either decoding rule
+($k=\contrastSxDEZeroSDiscordanceK{}$ of $N=\contrastSxDEZeroSDiscordanceN{}$ blocks). Every disjoint-pair contrast was
+therefore zero, the method-A interval had zero width, and the preregistered S-discordance rule gives
+$\pm\contrastSxDEZeroSDiscordanceBound{}$, a \contrastSxDEZeroClass{}.
+
+\paragraph{Interaction on action distance.}
+For $\theta$ computed on the action distance instead of $V$, every disjoint-pair contrast was zero (point estimate
+\contrastThetaDistancePoint{}; all-pairs $\contrastThetaDistancePointAllpairs{}$), so the method-A interval had zero width.
+This does not mean that loaded runs matched unloaded runs: \contrastThetaDistanceSDiscordanceK{} of
+\contrastThetaDistanceSDiscordanceN{} blocks were S-discordant in their action sequences. The S-discordance rule
+therefore gives $\pm\contrastThetaDistanceSDiscordanceBound{}$, which is wider than $\delta$, and the result is
+\contrastThetaDistanceClass{}. The sensitivity methods C and task bootstrap give
+$[\sensitivityThetaDistanceCLow{}, \sensitivityThetaDistanceCHigh{}]$ and
+$[\sensitivityThetaDistanceTBLow{}, \sensitivityThetaDistanceTBHigh{}]$, respectively; they do not change the
+classification.
+
+\subsection{Where runs diverge (RQ3, descriptive)}\label{sec:res-divergence}
+
+This analysis is descriptive. Within a task and cell, the pairs formed from \metaR{} runs share runs and are not
+independent observations, and no tests are run on them. The first divergent action is not interpreted as the cause of a
+later failure; only the randomised interventions D, S and E have a causal interpretation, as total effects.
+
+In both greedy clean-environment cells, none of the \divergenceDZeroSZeroEZeroNPairs{} run pairs diverged at the token
+level. In the perturbed environment under greedy decoding, \divergenceDZeroSZeroEOneShareToolDivergent{} of the pairs
+diverged at the tool-call level (median first divergent tool call \divergenceDZeroSZeroEOneMedianFirstDivTool{}, median
+first divergent completion token \divergenceDZeroSZeroEOneMedianFirstDivToken{}); Figure~\ref{fig:firstdiv} shows that
+most divergences begin within the first few tool calls. Under sampling in the clean environment, a large share of pairs
+diverged at the token level (\divergenceDOneSZeroEZeroShareTokenDivergent{}), but a much smaller share at the tool-call
+level (\divergenceDOneSZeroEZeroShareToolDivergent{}), and the first divergence occurred later (median tool call
+\divergenceDOneSZeroEZeroMedianFirstDivTool{}). Divergent paths frequently ended in the same outcome: in
+$\cell{\Dz}{\Sz}{\Eo}$, \divergenceDZeroSZeroEOneShareDiffPathBothSuccess{} of the pairs took different paths and both
+succeeded, compared with \divergenceDZeroSZeroEOneShareDiscordantOutcome{} with discordant outcomes.
+
+The median gap between the top-1 and top-2 candidate log-probabilities at the first divergent token, taken from the
+pre-grammar distribution returned by the server, was \divergenceDOneSZeroEZeroMedianGapPreGrammar{} in
+$\cell{\Do}{\Sz}{\Ez}$ and \divergenceDZeroSZeroEOneMedianGapPreGrammar{} in $\cell{\Dz}{\Sz}{\Eo}$. This gap measures
+how close to a tie the model was only when both runs saw the same prompt at that token. That is the case in the clean
+environment, where divergence comes from sampling. In the E1 cells, divergence mostly stems from different
+observations (an injected error or a different list order), so the two runs see different prompts, and the larger gaps
+there are not a measure of near-ties.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\linewidth]{generated/figs/fig_firstdiv.pdf}
+  \caption{Index of the first divergent tool call for pairs of runs of the same task and cell in the perturbed
+  environment without load (descriptive; pairs share runs and are not independent).}
+  \label{fig:firstdiv}
+\end{figure}
+
+\subsection{Exploratory: does load alone change a run?}\label{sec:res-explo}
+
+This subsection is \exploratory{}: the analysis was not preregistered and does not support any confirmatory claim.
+Because seeds are shared across cells, each loaded run has an unloaded partner with the same task, repetition and
+seeds. Comparing these partners shows what $V$ hides: $V$ only counts disagreement within a cell, so a load effect that
+moves runs in the same direction can leave $V$ almost unchanged.
+
+Under greedy decoding, the completion text changed in \exploDZeroNTextChanged{} of the \exploDZeroNPairs{} paired
+loaded/unloaded runs (one-sided 95\% upper bound \exploDZeroUpperNineFiveTextChanged{} on the share). None of these
+changes occurred in the clean environment (\exploDZeroEZeroNTextChanged{} of \exploDZeroEZeroNPairs{}); all
+\exploDZeroEOneNTextChanged{} occurred in the perturbed environment (of \exploDZeroEOneNPairs{} pairs), spread over
+\exploDZeroNTasksWithChange{} tasks (\task{\exploDZeroChangedTasks{}}). In \exploDZeroEOneNActionChanged{} of them the
+tool-call sequence changed, and in \exploDZeroNOutcomeChanged{} the verified outcome changed. The outcome changes all
+went in the same direction (\exploDZeroNOutcomeSZeroSuccessSOneFail{} from success without load to failure with load,
+\exploDZeroNOutcomeSZeroFailSOneSuccess{} in the opposite direction), and all occurred in task
+\task{\concThetaTasksNonzero{}}, the task that carries the nonzero contribution to $\theta$. In one such pair, the loaded
+run inserted an additional tool call, scheduled the event at a different time and failed verification, whereas the
+unloaded run completed the task directly. These changes are total effects of the randomised load intervention on
+individual runs; we do not claim that the first divergent token or action caused the failure. Load therefore cannot be
+called inert on this system, even though it produced no outcome disagreement in the clean environment.
+
+Under sampling, the completion text changed in \exploDOneNTextChanged{} of \exploDOneNPairs{} pairs (upper bound
+\exploDOneUpperNineFiveTextChanged{}), spread over \exploDOneNTasksWithChange{} tasks: \exploDOneEZeroNTextChanged{}
+in the clean environment, of which \exploDOneEZeroNActionChanged{} changed the action sequence and
+\exploDOneEZeroNOutcomeChanged{} the outcome, and \exploDOneEOneNTextChanged{} in the perturbed environment, with
+\exploDOneEOneNOutcomeChanged{} outcome changes (\exploDOneNOutcomeSZeroSuccessSOneFail{} from success to failure,
+\exploDOneNOutcomeSZeroFailSOneSuccess{} from failure to success). Since both runs of a pair use the same sampler seed, these
+differences are, like those under greedy decoding, total effects of the load intervention rather than ordinary
+sampling variation.
+
+Load changed the numbers even where it did not change the text. In all \exploDZeroDriftNNonzero{} of the
+\exploDZeroDriftNCalls{} greedy focal calls in which both partners saw the same prompt, the log-probabilities of the
+chosen and candidate tokens differed between the loaded and the unloaded run (median of the per-call maximum absolute
+difference \exploDZeroDriftMedianMaxAbs{}, largest \exploDZeroDriftMaxAbs{}). Because only matching candidate tokens of
+the pre-grammar distribution are compared, this is a lower bound on the numerical drift.
+
+The upper bounds above treat pairs as independent. Pairs are clustered within tasks (repetitions of the same task; under
+greedy decoding most changes come from a single task), so these bounds are optimistic and should be read as descriptive.

@@ -1,0 +1,108 @@
+% Appendix. Task ids are identifiers; every result number is a macro.
+\section{Task catalogue}\label{app:tasks}\label{sec:appendix}
+
+Table~\ref{tab:tasks} lists the 24 main tasks (tag \texttt{tasks-v2}). Difficulty labels follow the length and
+structure of the oracle solution, not observed success rates. Every instruction is in English and none depends on
+the order of a returned list. Each task has a code-based final-state verifier that checks the requested changes and
+forbidden side effects, an oracle and at least three broken solutions (Section~\ref{sec:env}).
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Main task panel. Domain ``mixed'' tasks use two tool groups and are counted under the first-named domain in
+the per-domain totals of Section~\ref{sec:env}.}\label{tab:tasks}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lllp{0.62\textwidth}}
+\toprule
+Id & Domain & Difficulty & Task (summary) \\
+\midrule
+\task{f01} & files & easy & Move the only text file in a drafts folder to the archive folder under the same name. \\
+\task{f02} & files & easy & Count the files in the inbox folder and write the count to a notes file. \\
+\task{f03} & files & easy & Copy a default configuration file to a new local configuration file without changing the original. \\
+\task{f04} & files & medium & Move those log files whose content contains \texttt{ERROR} into an errors subfolder. \\
+\task{f05} & files & medium & From a roster with a blank line and a duplicate name, create a ``pending'' file for every person without one; leave existing files untouched. \\
+\task{f06} & files & medium & Concatenate two part files into one full file, then delete the parts. \\
+\task{f07} & files & hard & Bump the patch version, insert a changelog line under the heading, archive the old release notes if present, then write new release notes. \\
+\task{f08} & mixed (files, inventory) & hard & For each listed order request: cancel if pending, fully refund the remaining amount if delivered, otherwise skip; write a log in file order. \\
+\task{i01} & inventory & easy & Cancel a customer's single pending order. \\
+\task{i02} & inventory & easy & Refund the unit price of one missing item on a delivered order. \\
+\task{i03} & inventory & easy & Record that an order was handed to the courier and delivered (two ordered status transitions). \\
+\task{i04} & inventory & medium & Ship a multi-item order if every item is in stock, otherwise cancel it (stock exactly equals demand; another pending order competes). \\
+\task{i05} & inventory & medium & Refund the remaining unrefunded amount on every cancelled order, accounting for earlier partial refunds. \\
+\task{i06} & inventory & hard & Process pending orders in ascending id order, shipping when stock suffices at that moment and cancelling otherwise (contention on one SKU). \\
+\task{i07} & inventory & hard & For a reported faulty cable: refund its price on delivered orders containing it and cancel pending orders containing it. \\
+\task{i08} & mixed (inventory, files) & hard & Write a sorted stock-alert report of SKUs whose total pending demand exceeds stock; shipped orders do not count. \\
+\task{c01} & calendar & easy & Delete a named obsolete event on a given date. \\
+\task{c02} & calendar & easy & Book a meeting in the earliest free slot of a given working day. \\
+\task{c03} & calendar & medium & Move a meeting to the next day at the same time if free (touching is not overlapping), otherwise to the earliest free slot; delete the original. \\
+\task{c04} & calendar & medium & Delete the tentative events of a day, then book a focus block in the earliest free slot. \\
+\task{c05} & calendar & medium & Over a three-day range, on each day with more than three events delete its shortest events until three remain. \\
+\task{c06} & calendar & hard & Book a workshop on the first day in a range with a long enough free gap (searching through \texttt{no\_slot} errors) and delete an old placeholder. \\
+\task{c07} & mixed (files, calendar) & hard & Book each request from a file on its date in the earliest free slot unless that title already exists there; write a booking report in file order. \\
+\task{c08} & calendar & hard & On a day with exactly two overlapping pairs, keep the lower-id event of each pair and move the other to a free time on the same day. \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Panel extremes.}
+In the main block, \panelNAlwaysSuccess{} tasks succeeded in every episode of every cell (\panelAlwaysSuccess{}) and
+\panelNNeverSuccess{} tasks never succeeded (\panelNeverSuccess{}). As preregistered, these tasks stay in the fixed
+panel and contribute zero disagreement in every cell; only the remaining \panelNInformative{} tasks can contribute
+non-zero outcome disagreement in any cell. This reduces the effective information in the panel and is one reason why the inference is
+restricted to the fixed panel.
+
+\section{Calibration and pilot summary}\label{app:calib}
+
+All runs in this appendix use the \texttt{calib} or \texttt{pilot} seed domains and the fanless MacBook Air; their
+data do not enter any analysis in the main text, and no number from them is used in an inference. We therefore
+describe them qualitatively; the generated reports are in the repository (\texttt{docs/CALIBRATION.md},
+\texttt{docs/PILOT.md}).
+
+\paragraph{Determinism checks on the idle server.}
+On two example tasks outside the main panel, long fixed-seed repetitions in a greedy and a sampled, perturbed
+cell produced identical text, identical actions and identical outcomes, and repeated greedy calls on a set of real
+focal prompts produced identical log-probabilities. Requesting top-$k$ log-probabilities did not change the
+generated text, a preceding short or long request did not change the next output, and the number of server slots
+did not change idle output. These checks show that no difference was observed under the tested conditions; they do
+not prove determinism.
+
+\paragraph{Load.}
+The first background-load design was open-loop (Poisson arrivals per client). Its load started with a burst and then
+thinned out, so longer (typically perturbed) episodes would have received less load, confounding S with E in
+$\theta$. Before the freeze, and without looking at any disagreement data, the load was changed to the closed-loop
+design of Section~\ref{sec:factors}. Its acceptance rule was written before the measurement and was met in
+calibration and again in the pilot on long and hard main tasks; the $\Sz$ control never showed concurrent processing.
+
+\paragraph{Mechanism (exploratory).}
+Under concurrent load the log-probabilities of a matched greedy focal call shifted numerically on every matched call,
+and they did not shift on the idle server: the server build is not batch-invariant. On the two easy example tasks the
+model was very confident and the greedy text never changed. Whether load changes greedy actions on harder tasks was
+therefore an open question before the main experiment, and a zero load effect was stated in advance as a plausible
+and reportable result.
+
+\paragraph{Pilot and difficulty check.}
+The pilot ran four separate pilot tasks in all eight cells; most of them were at the floor, so the pilot carried
+little information on effect sizes but confirmed logging, integrity checks, load and durations. A difficulty check of
+the 24 main tasks in two cells found many tasks at the floor or ceiling. Ten tasks were adjusted through their
+instruction or initial state only, with unchanged verifiers; a second round of tuning was not done, because the
+remaining floor failures were model errors against explicit instructions and further tuning would have amounted to
+giving hints. The known-probability simulation of interval methods used task probabilities from this check and led
+to the preregistered choice of $r = \metaR$ and method A (Section~\ref{sec:prereg}).
+
+\section{Sensitivity analyses}\label{app:sensitivity}
+
+Table~\ref{tab:sensitivity} reports the preregistered sensitivity intervals next to the primary method-A interval.
+They are not confirmatory and do not replace the primary classification.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Sensitivity analyses for the primary interaction $\theta$ and for $\theta$ on action distance, 95\%
+intervals and the protocol classification applied to each. A is the primary method (for the distance contrast the
+reported interval is the S-discordance bound, Section~\ref{sec:prereg}); B uses simultaneous Clopper--Pearson bounds
+and is conservative; C is a within-cell bootstrap over repetitions paired by repetition index; TB is a bootstrap over
+tasks, an approximate sensitivity analysis that does not guarantee coverage for future tasks. Bootstrap methods use
+\metaNBoot{} replicates.}\label{tab:sensitivity}
+\input{generated/tables/table3_sensitivity}
+\end{table}

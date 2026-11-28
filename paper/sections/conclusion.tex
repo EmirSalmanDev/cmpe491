@@ -1,0 +1,12 @@
+\section{Conclusion}\label{sec:conclusion}
+
+We ran a preregistered factorial experiment on why a tool-using agent backed by a small local quantized model behaves
+differently when the same task is rerun. For the tested system, the interaction between server load and environment
+perturbation under greedy decoding was a precise bound within $\pm\metaDelta{}$, but a fragile one: it rests on
+load-induced outcome changes in a single task, and conservative bounds reported alongside it do not reach the same
+classification. The bounded environment perturbation was the only intervention with an informative effect on rerun
+disagreement; load alone produced no outcome disagreement in the clean environment, and the effect of sampling was
+inconclusive. An exploratory paired analysis shows that load shifted the model's numerical outputs on every comparable
+call and occasionally changed greedy runs and their verified outcomes, always in the perturbed environment. Whether
+load matters mainly through its interaction with the environment remains open; answering it would require more tasks
+or repetitions, a batch-invariant serving baseline and a diagnostic replay of the affected trajectories.

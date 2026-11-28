@@ -29,3 +29,4 @@ runs/**/*.pid
 
 # demo runs (never part of the study)
 runs/demo/
+paper/generated/

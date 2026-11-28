@@ -23,6 +23,12 @@ design_constants:
   - "100"      # telemetry interval ms
   - "16"       # 16 GB RAM
   - "900"      # background schedule horizon s
+  - "8192"     # context tokens per server slot (fixed server flag)
+  - "240"      # size of the fixed background prompt pool
+  - "1.0"      # focal-episode lead time after background start, s
+  - "80"       # load acceptance: loaded share >= 80%
+  - "0.25"     # load acceptance: |E1-E0| mean-active-slot difference <= 0.25
+  - "0.93"     # preregistered minimum simulated coverage for interval-method choice
 model_and_software_identifiers:
   - "4"        # Qwen3-4B
   - "3"        # Qwen3

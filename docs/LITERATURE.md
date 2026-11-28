@@ -29,6 +29,14 @@ Her giriş 3 satır: **Ölçtü** / **Sabit tuttu** / **Bu projeden farkı**.
 - Patodiya'nın %37,4 / %82,5 oranları **cache-hit ile recompute yolu arasındaki ayrışmadır**, tekrar kararsızlığı değildir.
 - Shen vd. (HBN) **pilot + Neyman tahsisinin doğrudan öncülüdür**; C2/P1 yöntem yeniliği sayılamaz.
 
+### Yeniden doğrulama (Faz 9, 2026-11-28) — `paper/refs.bib` oluşturuldu
+- Patodiya, Yagubyan, Wiedmann, MASEval, Shen, Atil, Mustahsan, Miller, τ-bench, Kapoor, Abichandani: künye birincil sayfayla **uyumlu**, değişiklik yok.
+- **Cheng vd. — UYUŞMAZLIK:** v2 (2026-11-18) başlığı değiştirdi: "Cost-Efficient LLM Evaluation: A Framework for Narrow Confidence Intervals Under Fixed Budgets". refs.bib anahtarı `cheng2026costefficient` (v2 başlığı, v1 başlığı note alanında). v2 özetinde %87,0 MSE rakamı yok → makalede kullanılmaz.
+- **He/TML — güncelleme:** sayfanın önerdiği künye kullanıldı (`journal = Thinking Machines Lab: Connectionism`, DOI 10.64434/tml.20250910).
+- **Bjarnason vd. (T6):** abs sayfası açıldı → durum `abstract only` (önceden not accessed); refs.bib'e eklendi (`bjarnason2026randomness`), ICLR venue doğrulanmadı.
+- Rabanser vd. (T1, `rabanser2026reliability`, ICML 2026 arXiv yorumundan) ve Iannillo vd. (T4, `iannillo2026mcpfaults`) refs.bib'e eklendi; künye doğrulandı.
+- Durai vd.: hâlâ erişilemedi, refs.bib'de yok.
+
 ---
 
 ## A. Yakın öncüller (son revizyon)
