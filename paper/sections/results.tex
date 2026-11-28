@@ -12,7 +12,7 @@ completed attempts. The integrity check (one unit per schedule entry, seeds equa
 model, server and configuration constants, clean git tree) passed. The whole block ran on a single machine that
 differs from the preregistered one; an earlier, aborted start of the block on the preregistered machine
 (\provAbortedDone{} of \provAbortedTotal{} episodes) is excluded from all analyses
-(Section~\ref{sec:method}).
+(Section~\ref{sec:deviations}).
 
 The load manipulation was realised as preregistered. In the D0 cells with load, the smallest share of focal calls that
 saw at least two processing slots was \loadAcceptMinLoadedShare{} overall and \loadAcceptMinSecondHalfLoadedShare{} in
@@ -61,9 +61,9 @@ $\cell{\Dz}{\Sz}{\cdot}$).
 The preregistered method-A estimate of the interaction in Equation~\eqref{eq:theta} was
 $\theta=\thetaPoint{}$ with 95\% interval $[\thetaCiLow{}, \thetaCiHigh{}]$ ($\mathrm{df}=\thetaDf{}$,
 $p=\thetaP{}$). The interval contains zero and lies entirely within $[-\delta,+\delta]$, so the preregistered
-classification is \emph{\thetaClass{}}. \textbf{For the tested system, the load~$\times$~environment interaction under
-greedy decoding lies within $\pm\metaDelta{}$}; we can rule out, for this model, machine and task panel, interactions
-larger than $\delta$ in either direction. This is not a claim that the interaction is zero, and it does not extend to
+classification is \emph{\thetaClass{}}. \textbf{For the tested system, the preregistered method-A interval for the load~$\times$~environment
+interaction under greedy decoding lies within $\pm\metaDelta{}$}; this bound is fragile, for the reasons given below,
+and holds only for this model, machine and task panel. This is not a claim that the interaction is zero, and it does not extend to
 other models, servers or tasks. The all-pairs estimate, which uses every pair of repetitions instead of the three
 disjoint pairs, was $\thetaPointAllpairs{}$. H\textsubscript{main} ($\theta\neq0$) is therefore not supported.
 
@@ -220,7 +220,7 @@ changes occurred in the clean environment (\exploDZeroEZeroNTextChanged{} of \ex
 tool-call sequence changed, and in \exploDZeroNOutcomeChanged{} the verified outcome changed. The outcome changes all
 went in the same direction (\exploDZeroNOutcomeSZeroSuccessSOneFail{} from success without load to failure with load,
 \exploDZeroNOutcomeSZeroFailSOneSuccess{} in the opposite direction), and all occurred in task
-\task{\concThetaTasksNonzero{}}, the task that carries the nonzero contribution to $\theta$. In one such pair, the loaded
+\task{\exploDZeroOutcomeChangedTasks{}}, the task that carries the nonzero contribution to $\theta$. In one such pair, the loaded
 run inserted an additional tool call, scheduled the event at a different time and failed verification, whereas the
 unloaded run completed the task directly. These changes are total effects of the randomised load intervention on
 individual runs; we do not claim that the first divergent token or action caused the failure. Load therefore cannot be

@@ -32,7 +32,7 @@ docs/            protocol, preregistration, decisions, progress, reviews (workin
 ```
 
 ## Reproduce the tables, figures and paper from the archived logs
-Requirements: macOS or Linux, [`uv`](https://docs.astral.sh/uv/) (Python 3.12), `make`, and
+Requirements: macOS (verified; Linux untested), [`uv`](https://docs.astral.sh/uv/) (Python 3.12), `make`, and
 [`tectonic`](https://tectonic-typesetting.github.io/) for the PDF (`brew install tectonic`). No model or GPU is needed
 for this step.
 ```bash
@@ -57,7 +57,8 @@ concurrent load is one of the objects of study. A step-by-step handoff guide (Tu
 
 ## AI assistance
 The agent under test is the local model. Claude (Anthropic), via Claude Code, wrote most of the environment, agent,
-runner and analysis code, drafted the tasks and drafted the paper text; the author reviewed and edited all of it.
+runner and analysis code, drafted the tasks and drafted the paper text, and Claude Code sessions launched and monitored the runs; the author
+reviewed and edited the text.
 All code is tested and every reported number is generated from the logs.
 
 ## Citation and license

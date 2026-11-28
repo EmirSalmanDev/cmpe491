@@ -51,6 +51,9 @@ def collect(results: pathlib.Path, data: pathlib.Path, aborted: pathlib.Path | N
             for k, x in v.items():
                 out[f"explo.{dk}.{e}.{k}"] = x
         out[f"explo.{dk}.changed_tasks"] = ", ".join(sorted({c["task_id"] for c in d["changed_pairs"]}))
+        out[f"explo.{dk}.outcome_changed_tasks"] = ", ".join(
+            sorted({c["task_id"] for c in d["changed_pairs"] if c["success_S0"] != c["success_S1"]})
+        )
     lp = ex["D0"].get("logprob_drift") or {}
     for k in ("n_calls", "n_nonzero", "median_max_abs", "max_abs"):
         if k in lp:

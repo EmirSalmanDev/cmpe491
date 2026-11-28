@@ -71,7 +71,7 @@ generation).
 
 \subsection{Model and serving}\label{sec:serving}
 
-The agent under test is Qwen3-4B-Instruct-2507~\citep{qwen3_4b_instruct_2507} in its non-thinking variant, quantised
+The agent under test is Qwen3-4B-Instruct-2507~\citep{qwen3_4b_instruct_2507,qwen3technicalreport} in its non-thinking variant, quantised
 to Q8\_0 in GGUF format~\citep{bartowski_qwen3_4b_gguf}; the file's SHA-256 is recorded and checked at every server
 start. The model is served by llama.cpp \texttt{llama-server}~\citep{llamacpp}, built from source at the pinned commit
 \texttt{dd099a6} (build 12413) with the Metal backend on Apple Silicon. Thinking mode is disabled.
@@ -222,8 +222,10 @@ which the interval, p-value and classification are built. The all-pairs estimate
 $r(r-1)/2$ run pairs, which matches the cell values $\V_c$ above) is reported alongside it; the two can differ.
 Method A was selected before the main data by a known-probability simulation with pilot-derived task probabilities,
 at least one thousand replicates per scenario, true interactions between $-2\delta$ and $+2\delta$ including zero, and
-rare-event scenarios: at $r = \metaR$ it was the only candidate whose coverage was at least 0.93 in every scenario
-without being trivially wide. The simulation draws repetitions as Bernoulli trials and does not model the
+rare-event scenarios. The preregistered selection rule kept only methods whose coverage was at least 0.93 in every
+scenario and, among those, chose the one with the highest probability of an informative classification at
+$|\theta| = \delta$; at $r = \metaR$ method A was eligible and preferred over the also-eligible but extremely wide
+method B. The simulation draws repetitions as Bernoulli trials and does not model the
 deterministic $\cell{\Dz}{\Sz}{\Ez}$ cell; it implied modest power at $|\theta| = 0.10$, and an inconclusive result
 was stated in advance as a likely and valid outcome.
 
@@ -292,8 +294,8 @@ MacBook Air and are used only for design decisions, not for inference.
 \paragraph{Aborted partial block.}
 A first attempt at the main block on the MacBook Air was stopped by the author after \provAbortedDone{} of
 \provAbortedTotal{} episodes because of sustained heat on the fanless device. Because hardware may not change
-within a block, these \provAbortedDone{} episodes are excluded from every analysis. They are kept, unanalysed, in a
-separate run directory and are reported here; no other episode was excluded.
+within a block, these \provAbortedDone{} episodes are excluded from every analysis. Their configuration, schedule and progress files
+are kept in the repository and the count is reported here (the raw episode log is kept outside version control); no other episode was excluded.
 
 \paragraph{Optional phases.}
 The optional fixed-seed diagnostic block and the exploratory adaptive-repetition phase were not run; they were never
@@ -321,5 +323,7 @@ preregistration and the main results; their reports are kept in the repository a
 review. All code was tested by an automated test suite (unit, verifier and oracle tests) and by static checks; the
 preregistration was approved by the thesis advisor before data collection; and every reported number is produced
 from the logs by the analysis code and checked against the generated results by a script before the paper is built.
-A teammate ran the main block on the MacBook Pro following a written hand-off procedure. The author reviewed and
+Claude Code sessions also launched and monitored the calibration, pilot and main runs: the main block was set up and
+run on the teammate's MacBook Pro by a Claude Code session following a written hand-off procedure, with the teammate
+operating the machine. The author reviewed and
 edited all text and is responsible for its content.

@@ -39,8 +39,7 @@ state and, according to their abstract, use it as a fine-tuning signal to reduce
 \citet{bjarnason2026randomness} report, again per their abstract, that single-run pass@1 on a software
 engineering benchmark shifts by several points across runs even at temperature zero, and recommend multiple
 runs and power analysis. Our success criterion follows the final-state verification used in
-$\tau$-bench~\citep{yao2024taubench}, which also introduced the pass$^k$ consistency metric that we report
-as a supporting measure; unlike $\tau$-bench, our setting has no simulated user and no LLM-based judgement.
+$\tau$-bench~\citep{yao2024taubench}, which also introduced the pass$^k$ consistency metric; unlike $\tau$-bench, our setting has no simulated user and no LLM-based judgement.
 
 \paragraph{System-level, factorial and fault-injection designs.}
 Treating the evaluated agent as a system rather than a model, and studying configuration factors jointly,
@@ -52,7 +51,7 @@ serving load and tool faults were not manipulated. \citet{emde2026maseval} evalu
 systems and report, in their abstract, that the choice of agent framework matters about as much as the
 choice of model. On the environment side, \citet{iannillo2026mcpfaults} inject seeded permanent, transient
 and intermittent tool-call faults in a factorial design over model sizes, agent stacks and fault conditions,
-and report that fault-heavy conditions sharply degrade task completion. These studies vary agent
+and report that permanent-heavy fault conditions sharply degrade task completion. These studies vary agent
 configuration or fault conditions and mostly target mean quality; we hold the agent configuration fixed and
 treat serving load and a bounded composite environment perturbation as randomized factors whose joint effect
 on outcome consistency is the target.
