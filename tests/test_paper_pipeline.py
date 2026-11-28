@@ -131,3 +131,12 @@ def test_unpack_block_restores_and_verifies(tmp_path, monkeypatch):
     man["files"]["runs/x/episodes.jsonl"]["sha256"] = "0" * 64
     (tmp_path / "runs" / "MANIFEST.json").write_text(json.dumps(man))
     assert ub.main() == 1
+
+
+def test_jury_brief_renders_from_files_only():
+    from agentvar.reports.jury_brief import render
+
+    n = json.loads((ROOT / "results" / "numbers.json").read_text())
+    x = json.loads((ROOT / "results" / "paper" / "numbers_extra.json").read_text())
+    txt = render(n, x)
+    assert f"θ = {n['theta.point']:.3f}" in txt and x["conc.theta.tasks_nonzero"] in txt

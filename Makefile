@@ -134,6 +134,7 @@ reproduce: unpack
 	$(MAKE) analysis DATA=runs/main OUT=results
 	$(MAKE) results-report DATA=runs/main OUT=results SUMMARY=docs/RESULTS_SUMMARY.md
 	$(MAKE) paper-macros
-	git diff --exit-code --stat -- results/numbers.json results/details.json results/macros.tex results/tables results/exploratory results/paper docs/RESULTS_SUMMARY.md
+	$(PY) -m agentvar.reports.jury_brief --results results --out docs/JURY_BRIEF.md
+	git diff --exit-code --stat -- results/numbers.json results/details.json results/macros.tex results/tables results/exploratory results/paper docs/RESULTS_SUMMARY.md docs/JURY_BRIEF.md
 	$(MAKE) paper
 	@echo "reproduce: OK (results identical to committed; paper built)"
